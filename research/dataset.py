@@ -113,11 +113,12 @@ def _digest(path: Path) -> str:
 
 
 def freeze(path: Path, targets: list[Target] | None = None) -> str:
-    """targets 가 주어지면 검증 후 잠근다. 오류가 있으면 ValueError."""
-    if targets is not None:
-        errs = validate_labels(yaml.safe_load(Path(path).read_text()) or {}, targets)
-        if errs:
-            raise ValueError("\n".join(errs))
+    """검증 후 잠근다. targets 가 없으면 옆의 targets.yaml 을 읽는다. 오류가 있으면 ValueError, lock 없음."""
+    if targets is None:
+        targets = load_targets(Path(path).with_name("targets.yaml"))
+    errs = validate_labels(yaml.safe_load(Path(path).read_text()) or {}, targets)
+    if errs:
+        raise ValueError("\n".join(errs))
     h = _digest(path)
     _lock(path).write_text(h + "\n")
     return h

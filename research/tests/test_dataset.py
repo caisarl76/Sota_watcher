@@ -33,6 +33,7 @@ def labels_with(status, evidence):
 
 
 def write_valid_labels(tmp_path):
+    write_targets(tmp_path, [{"id": "t1", "kind": "live", "as_of": ["2026-03-02T00:00:00Z"]}])
     p = tmp_path / "labels_v1.yaml"
     p.write_text(yaml.safe_dump(labels_with("not_released", [])))
     return p
@@ -80,6 +81,14 @@ def test_frozen_labels_detect_edit(tmp_path):
     p.write_text(p.read_text() + "\n# edit\n")
     with pytest.raises(RuntimeError):
         load_frozen(p)
+
+
+def test_freeze_rejects_invalid_labels(tmp_path):
+    p = write_valid_labels(tmp_path)
+    p.write_text(yaml.safe_dump(labels_with("released", [])))
+    with pytest.raises(ValueError):
+        freeze(p)
+    assert not (tmp_path / "labels_v1.lock").exists()
 
 
 def test_split_report_counts_test_released():
