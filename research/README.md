@@ -25,7 +25,7 @@
   kind: live            # live | historical
   urls: {github: "https://github.com/o/r", hf: ["o/r-7b"], arxiv: "2611.00001", page: "https://example.com/r"}
   names: {org: ["o"], repo: ["r"], title: "Paper Title", authors: ["A. Kim"]}
-  as_of: ["2026-03-02T00:00:00Z"]   # live 는 묶음 생성 때 채운다
+  as_of: ["2026-03-02T00:00:00Z"]   # historical 만. live 는 2단계에서 사람이 채운다
 ```
 
 규칙은 다음과 같다.
@@ -35,6 +35,7 @@
 - `names` 에는 조직·레포·모델 이름의 모든 형태를 적는다. 붙여 쓴 형태도 적는다. 예: `Qwen2.5`, `QwenLM`.
   - 익명화는 영숫자 경계에서 이름을 찾는다. 목록에 없는 형태는 가려지지 않는다.
 - `kind: live` 는 지금 진행 중인 레포다. `kind: historical` 은 과거 시점(`as_of`)의 레포다.
+- live 의 `as_of` 는 처음에 비워 둔다. 2단계에서 `bundle` 이 시각을 정하면 사람이 그 값을 적는다.
 - 과거 레포 후보 13개는 사용자가 확인한다 (설계서 §13). 확인 전에는 다음 단계로 가지 않는다.
 
 ## 2단계. 묶음 생성 (무료)
@@ -49,7 +50,13 @@ python -m research bundle t02 --as-of 2026-03-02T00:00:00Z   # historical: 한 �
 
 historical 묶음은 만든 뒤 바로 익명화된다.
 결과는 `research/dataset/bundles/` 에 저장된다.
-live 묶음은 만든 시각이 `as_of` 다. 이 값을 `targets.yaml` 에 기록해 둔다.
+live 대상의 동작은 다음과 같다.
+
+- `bundle` 은 `targets.yaml` 의 `as_of` 를 읽지 않는다. 지금 시각(UTC, 분 단위)을 `as_of` 로 쓴다.
+- 묶음은 `research/dataset/bundles/<sample_id>.full.json` 등에 저장되고 `sample_id` 가 출력된다. 예: `t01@20261201T0930`.
+- **사람이 할 일:** 출력된 시각(`2026-12-01T09:30:00Z`)을 `targets.yaml` 의 그 live 대상 `as_of` 에 적는다. 적지 않으면 `view`, `freeze-labels`, `teach` 가 그 샘플을 찾지 못한다.
+- `bundle` 을 다시 실행하면 다른 시각의 새 묶음이 생긴다. live 대상마다 한 번만 실행한다.
+
 **live 묶음은 만든 직후 고정한다.** 5단계의 teacher 를 이 시점 직후에 실행해야 한다.
 
 ## 3단계. 라벨링 → 고정 → 분할 확인 (무료, 사람이 한다)
@@ -58,7 +65,34 @@ live 묶음은 만든 시각이 `as_of` 다. 이 값을 `targets.yaml` 에 기�
 python -m research view <sample_id>      # 전체본 표와 초안 라벨을 보여 준다
 ```
 
-1. `view` 의 초안을 참고해 `research/dataset/labels_v1.yaml` 을 직접 쓴다.
+1. `view` 의 초안을 참고해 `research/dataset/labels_v1.yaml` 을 직접 쓴다. 형식은 아래와 같다.
+   ```yaml
+   states:
+     t01@20261201T0930:            # sample_id
+       model_release:              # 카테고리 5개 모두 필요
+         status: released          # released | not_released | unclear
+         evidence:                 # released 이면 필수. type 이 author 뿐이면 안 된다
+           - {url: "https://huggingface.co/o/r-7b", type: server, at: "2026-11-20T00:00:00Z"}
+         note: "선택"
+       inference_code: {status: not_released}
+       training_code: {status: unclear}
+       dataset: {status: not_released}
+       demo_space: {status: not_released}
+   changes:
+     "t02@20260302T0000->t02@20260401T0000":   # "이전 sample_id->이후 sample_id"
+       changes:                    # 카테고리 5개 모두 필요
+         model_release: added      # added | updated | removed | unchanged
+         inference_code: unchanged
+         training_code: unchanged
+         dataset: unchanged
+         demo_space: unchanged
+       docs_only: false            # true | false
+       summary: "한 줄 요약"       # 비어 있으면 안 된다
+   ```
+   - 카테고리는 `model_release`, `inference_code`, `training_code`, `dataset`, `demo_space` 다.
+   - evidence `type` 은 `server`, `archive`, `observed`, `author` 중 하나다.
+   - 변경 라벨은 별도 `pairs.yaml` 이 아니라 이 파일의 `changes` 에 쓴다.
+   - 모든 샘플과 모든 쌍이 있어야 한다. 빠지면 `freeze-labels` 가 오류 목록을 낸다.
 2. 라벨을 고정한다.
    ```bash
    python -m research freeze-labels
@@ -83,6 +117,9 @@ python -m research check-isolation T-open-G
 python -m research check-isolation T-open-C
 ```
 
+`claude` 와 `codex` CLI 에 미리 로그인해 둔다. `-G` 조건은 `codex`, `-C` 조건과 `C-compile` 은 `claude` 를 쓴다.
+`check-isolation`, `teach`, `compile` 이 이 CLI 를 호출한다. 로그인이 없으면 실패한다.
+
 통과하면 `ok` 가 나온다. 실패하면 이유가 나오고 종료 코드 1 이다.
 통과한 조건마다 `research/conditions.yaml` 의 그 조건에 `frozen: YYYY-MM-DD` 를 직접 추가한다.
 `frozen` 이 없으면 `teach` 가 거부한다. 추가한 뒤에는 그 조건 설정을 고치지 않는다.
@@ -98,7 +135,7 @@ python -m research check-isolation T-open-C
 **먼저 `research/prompts/task_card.md` 를 사용자가 읽고 승인한다.** 승인 전에는 첫 `teach` 를 실행하지 않는다.
 이 카드는 설계서 §5.2 의 "note 에 gated" 줄을 뺀 것이다. 스키마에 note 필드가 없기 때문이다.
 
-조건 하나씩, 같은 `--run-id` 로 실행한다. `--samples` 는 `state`, `change`, `all`(기본) 이다.
+조건 하나씩, 같은 `--run-id` 로 실행한다. `--run-id` 는 이름이면 된다 (예: `r1`). 6단계의 `gaps` 와 `compile` 도 같은 값을 써야 한다. `--samples` 는 `state`, `change`, `all`(기본) 이다.
 
 ```bash
 python -m research teach T-open-G   --run-id r1    # Codex. live 묶음 고정 직후에 실행
@@ -121,11 +158,13 @@ python -m research teach T-bundle-C --run-id r1
 ## 6단계. 격차 분석과 스킬 컴파일 (compile 은 유료, 사용자 승인 필요, 약 $30, 구독 Fable)
 
 ```bash
-python -m research gaps --targets research/dataset/targets.yaml   # 무료
-python -m research compile --run-id r1                              # 유료
+python -m research gaps --run-id r1        # 무료
+python -m research compile --run-id r1     # 유료
 ```
 
-- `gaps` 는 같은 모델·샘플의 open/bundle 궤적 차이를 분류한다. `research/out/collector_gaps.md` 를 쓴다.
+- `--run-id` 는 분석할 `teach` 실행의 값(예: 5단계의 `r1`)과 **같아야 한다.** 다르면 `research/runs/<run-id>/` 에 궤적이 없어서 결과가 비거나 실패한다.
+- 여러 번 나누어 `teach` 했다면 모두 같은 `--run-id` 로 실행한다.
+- `gaps` 는 build 셋에서 같은 모델·샘플의 open/bundle 궤적 차이를 분류한다. `--targets` 로 다른 targets 파일을 줄 수 있다. `research/out/collector_gaps.md` 를 쓴다.
 - `compile` 은 build 셋 궤적에서 `SKILL.md` 초안을 만든다. 검사에 실패하면 종료 코드 1 이다.
 - 초안 경로는 `compile` 이 출력한다. 초안은 **사람이 읽고 승인한다.** 최종본 위치는 `research/skills/release-state/SKILL.md` 다.
 - 컴파일과 검토는 여러 번 반복될 수 있다 (약 10 호출).
@@ -167,8 +206,13 @@ python -m research eval-test
 python -m research report
 ```
 
-- `research/dataset/labels_v2.yaml` 이 없으면 블라인드 재판정 시트를 쓴다.
-- 사람이 시트를 보고 `labels_v2.yaml` 을 작성한다.
+- `research/dataset/labels_v2.yaml` 이 없으면 블라인드 재판정 시트를 `research/out/adjudication_sheet.json` 에 쓴다.
+- 사람이 시트를 보고 `research/dataset/labels_v2.yaml` 을 작성한다. 형식은 재판정한 칸만 적는다. 나머지는 v1 값을 쓴다.
+  ```yaml
+  states:
+    t01@20261201T0930:
+      model_release: {status: released}
+  ```
 - 작성 뒤 `python -m research report` 를 다시 실행한다.
 - 최종 결과표는 `research/out/results.md` 에 쓰인다.
 
