@@ -187,3 +187,49 @@ def compile_cmd(run_id: str = typer.Option(..., "--run-id")):
     from . import compile_skill
 
     typer.echo(str(compile_skill.run(run_id)))
+
+
+@app.command("eval-build")
+def eval_build_cmd(cond: str = typer.Option(..., "--cond", help="card | card+shared | card+model"),
+                   model: str = typer.Option(..., "--model", help="haiku | sonnet | sol | terra"),
+                   patch: int = typer.Option(0, "--round", help="card+model 패치 회차 1-3 (§7.4)")):
+    """build 셋 executor 평가 (유료: Genon). 결과는 research/out/preds/build, 요약과 실패 사례는 research/out/build/."""
+    import json
+
+    from . import evaluate as ev
+
+    if cond not in ev.CONDS or model not in ev.EXEC_MODELS or (patch and cond != "card+model"):
+        typer.echo(f"bad --cond/--model/--round: {cond} {model} {patch}", err=True)
+        raise typer.Exit(1)
+    if patch:
+        s = ev.patch_round(model, patch)
+    else:
+        jobs = ev.build_jobs(cond, model)
+        s = ev.build_summary(jobs, ev.run_jobs(jobs, "build", ev.budget(), ev.OUT))
+    p = ev.OUT / "build" / f"{cond}.{model}.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(s, ensure_ascii=False, indent=1))
+    typer.echo(f"S={ev._f(s['S'])} cells={s['cells']} missing={s['missing']} failures={len(s['failures'])} -> {p}")
+
+
+@app.command("eval-test")
+def eval_test_cmd():
+    """test 실험 전체를 시작하거나 재개한다 (유료: Genon, 1회만). 입력이 바뀌었으면 거부한다."""
+    import json
+
+    from . import evaluate as ev
+
+    jobs = ev.start_or_resume_test(ev.OUT)
+    man = json.loads((ev.OUT / "test_manifest.json").read_text())
+    if man.get("baseline_teacher") is None:
+        typer.echo("WARNING: baseline teacher not fixed (no T-bundle-* traces): gap closure will be N/A", err=True)
+    res = ev.run_jobs(jobs, "test", ev.budget(), ev.OUT)
+    typer.echo(f"{sum(v is not None for v in res.values())}/{len(res)} jobs with output")
+
+
+@app.command("report")
+def report_cmd():
+    """research/out/results.md 를 쓴다 (labels_v2.yaml 이 없으면 재판정 시트도 쓴다)."""
+    from . import evaluate as ev
+
+    typer.echo(str(ev.report(ev.OUT)))
