@@ -39,7 +39,6 @@
   - 동작하는 외부 다운로드 링크(Google Drive 등)는 `released` 다.
   - HF gated 레포(라이선스 동의나 신청으로 받는 레포)도 `released` 다.
   - "신청서를 내면 이메일로 보내 줌"은 `not_released` 다.
-- **`not_released`:** 공개되지 않았음이 입증되었거나, 약속·예고만 있다. 상태 값은 `released` / `not_released` / `unclear` 셋 중 하나다.
 - **`inference_code`:** 실행할 수 있는 스크립트나 패키지가 있어야 한다. README 의 코드 조각만 있으면 `not_released` 다.
 - **`demo_space`:** 웹에서 누구나 써 볼 수 있는 데모면 된다. HF Spaces 가 아니어도 된다.
 - **`unclear`:** 사람이 봐도 판단할 수 없는 경우에 쓴다. 그 시점의 공개 여부를 증거로 복원할 수 없는 경우도 여기에 해당한다.

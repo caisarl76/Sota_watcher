@@ -8,7 +8,9 @@ _DIR = Path(__file__).parent / "prompts"
 
 
 def _dump(obj) -> str:
-    return json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    # bytes 값(teacher files)은 hex 문자열로 직렬화한다.
+    return json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
+                      default=lambda o: o.hex() if isinstance(o, bytes) else TypeError(o))
 
 
 def input_hash(inputs: dict) -> str:
@@ -19,10 +21,21 @@ def load_schema(name: str) -> dict:
     return json.loads((_DIR / "schemas" / f"{name}.json").read_text(encoding="utf-8"))
 
 
+def card_text() -> str:
+    return (_DIR / "task_card.md").read_text(encoding="utf-8")
+
+
+def prompt_hash(card: str, procedure: str | None, schema: dict) -> str:
+    return hashlib.sha256(f"{card}\n{procedure or ''}\n{_dump(schema)}".encode()).hexdigest()[:8]
+
+
 def _card(section: str) -> str:
     """task_card.md 의 공통 절 + 지정한 절(`# 상태 판정` / `# 변경 분류`)."""
-    parts = re.split(r"(?m)^(?=# )", (_DIR / "task_card.md").read_text(encoding="utf-8"))
-    return "".join(p for p in parts if p.startswith("# 과제 카드") or p.startswith(f"# {section}")).rstrip()
+    parts = re.split(r"(?m)^(?=# )", card_text())
+    picked = [p for p in parts if p.startswith(f"# {section}")]
+    if not picked:
+        raise ValueError(f"task card section not found: {section}")
+    return "".join(p for p in parts if p.startswith("# 과제 카드")).rstrip() + "\n\n" + picked[0].rstrip()
 
 
 def _procedure(procedure: str | None) -> str:

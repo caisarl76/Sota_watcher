@@ -1,6 +1,8 @@
 import json
 
-from research.prompts import build_change_prompt, build_state_prompt, input_hash, load_schema
+import pytest
+
+from research.prompts import _card, build_change_prompt, build_state_prompt, card_text, input_hash, load_schema, prompt_hash
 
 
 def all_objects_closed(s) -> bool:
@@ -36,3 +38,23 @@ def test_input_hash_sees_one_line_change():
     a = {"items": [{"id": "x", "data": {"text": "weights soon"}}]}
     b = {"items": [{"id": "x", "data": {"text": "weights out"}}]}
     assert input_hash(a) != input_hash(b) and input_hash(a) == input_hash(json.loads(json.dumps(a)))
+
+
+def test_input_hash_accepts_bytes():
+    a, b = {"files": {"a.md": b"x"}}, {"files": {"a.md": b"y"}}
+    assert input_hash(a) != input_hash(b) and input_hash(a) == input_hash({"files": {"a.md": b"x"}})
+
+
+def test_prompt_hash():
+    s = load_schema("state")
+    h = prompt_hash(card_text(), None, s)
+    assert h == prompt_hash(card_text(), None, s) and h != prompt_hash(card_text(), "절차", s)
+
+
+def test_missing_section_raises():
+    with pytest.raises(ValueError):
+        _card("없는 절")
+
+
+def test_card_has_no_extra_not_released_rule():
+    assert "입증되었거나" not in card_text()
