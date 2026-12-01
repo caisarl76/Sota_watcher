@@ -1,0 +1,520 @@
+{
+  "type": "object",
+  "properties": {
+    "labels": {
+      "type": "object",
+      "properties": {
+        "model_release": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "released",
+                "not_released",
+                "unclear"
+              ]
+            },
+            "confidence": {
+              "type": "number",
+              "description": "0 이상 1 이하"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "description": "묶음 항목의 id"
+                  },
+                  "quote": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ref",
+                  "quote"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "what": {
+                    "type": "string",
+                    "description": "무엇을 확인했나"
+                  },
+                  "where": {
+                    "type": "string",
+                    "description": "확인한 URL"
+                  },
+                  "result": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string",
+                    "description": "결정적이었던 정확한 문자열 (파일 이름, asset 이름, 링크)"
+                  },
+                  "decisive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "what",
+                  "where",
+                  "result",
+                  "key",
+                  "decisive"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "ruled_out": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "hypothesis": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "hypothesis",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "status",
+            "confidence",
+            "evidence",
+            "checks",
+            "ruled_out"
+          ],
+          "additionalProperties": false
+        },
+        "inference_code": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "released",
+                "not_released",
+                "unclear"
+              ]
+            },
+            "confidence": {
+              "type": "number",
+              "description": "0 이상 1 이하"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "description": "묶음 항목의 id"
+                  },
+                  "quote": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ref",
+                  "quote"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "what": {
+                    "type": "string",
+                    "description": "무엇을 확인했나"
+                  },
+                  "where": {
+                    "type": "string",
+                    "description": "확인한 URL"
+                  },
+                  "result": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string",
+                    "description": "결정적이었던 정확한 문자열 (파일 이름, asset 이름, 링크)"
+                  },
+                  "decisive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "what",
+                  "where",
+                  "result",
+                  "key",
+                  "decisive"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "ruled_out": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "hypothesis": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "hypothesis",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "status",
+            "confidence",
+            "evidence",
+            "checks",
+            "ruled_out"
+          ],
+          "additionalProperties": false
+        },
+        "training_code": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "released",
+                "not_released",
+                "unclear"
+              ]
+            },
+            "confidence": {
+              "type": "number",
+              "description": "0 이상 1 이하"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "description": "묶음 항목의 id"
+                  },
+                  "quote": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ref",
+                  "quote"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "what": {
+                    "type": "string",
+                    "description": "무엇을 확인했나"
+                  },
+                  "where": {
+                    "type": "string",
+                    "description": "확인한 URL"
+                  },
+                  "result": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string",
+                    "description": "결정적이었던 정확한 문자열 (파일 이름, asset 이름, 링크)"
+                  },
+                  "decisive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "what",
+                  "where",
+                  "result",
+                  "key",
+                  "decisive"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "ruled_out": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "hypothesis": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "hypothesis",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "status",
+            "confidence",
+            "evidence",
+            "checks",
+            "ruled_out"
+          ],
+          "additionalProperties": false
+        },
+        "dataset": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "released",
+                "not_released",
+                "unclear"
+              ]
+            },
+            "confidence": {
+              "type": "number",
+              "description": "0 이상 1 이하"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "description": "묶음 항목의 id"
+                  },
+                  "quote": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ref",
+                  "quote"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "what": {
+                    "type": "string",
+                    "description": "무엇을 확인했나"
+                  },
+                  "where": {
+                    "type": "string",
+                    "description": "확인한 URL"
+                  },
+                  "result": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string",
+                    "description": "결정적이었던 정확한 문자열 (파일 이름, asset 이름, 링크)"
+                  },
+                  "decisive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "what",
+                  "where",
+                  "result",
+                  "key",
+                  "decisive"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "ruled_out": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "hypothesis": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "hypothesis",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "status",
+            "confidence",
+            "evidence",
+            "checks",
+            "ruled_out"
+          ],
+          "additionalProperties": false
+        },
+        "demo_space": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "released",
+                "not_released",
+                "unclear"
+              ]
+            },
+            "confidence": {
+              "type": "number",
+              "description": "0 이상 1 이하"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "description": "묶음 항목의 id"
+                  },
+                  "quote": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ref",
+                  "quote"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "what": {
+                    "type": "string",
+                    "description": "무엇을 확인했나"
+                  },
+                  "where": {
+                    "type": "string",
+                    "description": "확인한 URL"
+                  },
+                  "result": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string",
+                    "description": "결정적이었던 정확한 문자열 (파일 이름, asset 이름, 링크)"
+                  },
+                  "decisive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "what",
+                  "where",
+                  "result",
+                  "key",
+                  "decisive"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "ruled_out": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "hypothesis": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "hypothesis",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "status",
+            "confidence",
+            "evidence",
+            "checks",
+            "ruled_out"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "model_release",
+        "inference_code",
+        "training_code",
+        "dataset",
+        "demo_space"
+      ],
+      "additionalProperties": false
+    },
+    "missing_from_bundle": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "bundle 모드에서만 채움. 묶음에 없어서 판정에 필요했던 것"
+    }
+  },
+  "required": [
+    "labels",
+    "missing_from_bundle"
+  ],
+  "additionalProperties": false
+}

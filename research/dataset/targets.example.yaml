@@ -1,0 +1,5 @@
+- id: t01
+  kind: live            # live | historical
+  urls: {github: "https://github.com/o/r", hf: ["o/r-7b"], arxiv: "2611.00001", page: "https://example.com/r"}
+  names: {org: ["o"], repo: ["r"], title: "Paper Title", authors: ["A. Kim"]}
+  as_of: ["2026-03-02T00:00:00Z"]   # live 는 freeze 때 채운다

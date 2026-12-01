@@ -1,0 +1,75 @@
+{
+  "type": "object",
+  "properties": {
+    "changes": {
+      "type": "object",
+      "properties": {
+        "model_release": {
+          "type": "string",
+          "enum": [
+            "added",
+            "updated",
+            "removed",
+            "unchanged"
+          ]
+        },
+        "inference_code": {
+          "type": "string",
+          "enum": [
+            "added",
+            "updated",
+            "removed",
+            "unchanged"
+          ]
+        },
+        "training_code": {
+          "type": "string",
+          "enum": [
+            "added",
+            "updated",
+            "removed",
+            "unchanged"
+          ]
+        },
+        "dataset": {
+          "type": "string",
+          "enum": [
+            "added",
+            "updated",
+            "removed",
+            "unchanged"
+          ]
+        },
+        "demo_space": {
+          "type": "string",
+          "enum": [
+            "added",
+            "updated",
+            "removed",
+            "unchanged"
+          ]
+        }
+      },
+      "required": [
+        "model_release",
+        "inference_code",
+        "training_code",
+        "dataset",
+        "demo_space"
+      ],
+      "additionalProperties": false
+    },
+    "docs_only": {
+      "type": "boolean"
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "changes",
+    "docs_only",
+    "summary"
+  ],
+  "additionalProperties": false
+}

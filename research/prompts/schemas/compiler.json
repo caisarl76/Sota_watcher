@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "skill_md": {"type": "string", "description": "SKILL.md 전문"},
+    "rules_candidates_yaml": {"type": "string", "description": "수집기용 결정적 규칙 후보 YAML"}
+  },
+  "required": ["skill_md", "rules_candidates_yaml"],
+  "additionalProperties": false
+}

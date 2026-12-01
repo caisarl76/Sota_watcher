@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"t1"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"i0","type":"reasoning","text":""}}
+{"type":"item.completed","item":{"id":"i1","type":"command_execution","command":"cat bundle.json","aggregated_output":"{\"items\":[]}","exit_code":0}}
+{"type":"item.completed","item":{"id":"i2","type":"web_search","query":"o/r release https://github.com/o/r"}}
+{"type":"item.completed","item":{"id":"i3","type":"agent_message","text":"{\"labels\":{\"model_release\":{\"status\":\"unclear\"}}}"}}
+{"type":"turn.completed","usage":{"input_tokens":900,"cached_input_tokens":100,"output_tokens":120}}

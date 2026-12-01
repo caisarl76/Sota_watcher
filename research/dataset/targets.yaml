@@ -1,0 +1,103 @@
+# tabs.txt (2026-12-01, 22개 링크) → 실시간 대상 20개. 같은 프로젝트 링크는 한 대상으로 묶었다.
+# as_of 는 `python -m research bundle <id>` 가 출력한 시각을 사람이 채운다.
+# names: 익명화 대상. 붙여 쓴 형태(예: VJEPA2, vjepa2)도 따로 적는다.
+- id: t01   # Learning by Doing (Zep 서비스의 공개 벤치마크와 클라이언트 예제)
+  kind: live
+  urls: {arxiv: "2611.01386", github: "https://github.com/getzep/zep", page: "https://www.getzep.com/blog/introducing-zep-agent-skills/"}
+  names: {org: ["getzep", "Zep"], repo: ["Zep Agent Skills"], title: "Learning by Doing: Autonomously Compiling and Curating Agent Skills from Verified Traces", authors: ["Chalef", "Evans", "Paliychuk", "Patel", "Rasmussen", "Ryan", "Daniel Chalef", "Peter Evans", "Pavlo Paliychuk", "Mehul Patel", "Preston Rasmussen", "Jack Ryan"]}
+  as_of: []
+- id: t02   # Recursive Harness Distillation (저자 페이지에 Code / Playbook 공개 예정)
+  kind: live
+  urls: {arxiv: "2609.33378", page: "https://seungyeon.me/RHD/"}
+  names: {org: ["seungyeon.me"], repo: ["RHD"], title: "Recursive Harness Distillation across Agents for Robot Manipulation", authors: ["Seungyeon Kim", "Junhoo Lee", "Minkyu Kim", "Baekseung Kim", "Kwak", "Nojun Kwak"]}
+  as_of: []
+- id: t03   # Astra-on-RoboMME
+  kind: live
+  urls: {github: "https://github.com/bingaochen/Astra-on-RoboMME", hf: ["bingaochen/Astra-on-RoboMME-Monitor"], page: "https://bingaochen.github.io/Astra-on-RoboMME/", arxiv: "2611.06184"}
+  names: {org: ["bingaochen"], repo: ["Astra-on-RoboMME", "AstraOnRoboMME", "Astra-on-RoboMME-Monitor"], title: "Can Astra Solve RoboMME without Breaking the Bank?", authors: ["Bingao Chen", "Haoquan Fang", "C. Karen Liu"]}
+  as_of: []
+- id: t04   # RPent / Harness VLA (arXiv 2607.08448)
+  kind: live
+  urls: {github: "https://github.com/RLinf/RPent", arxiv: "2607.08448", hf: ["datasets/RLinf/RPent-memory"], page: "https://rpent.readthedocs.io/en/latest/"}
+  names: {org: ["RLinf"], repo: ["RPent"], title: "Harness VLA: Steering Frozen VLAs into Reliable Manipulation Primitives via Memory-Guided Agents", authors: ["Yixian Zhang", "Huanming Zhang", "Feng Gao", "Xiao Li", "Zhihao Liu", "Yi Nie", "Chunyang Zhu", "Jiaxing Qiu", "Yuchen Yan", "Jiyuan Liu", "Wenhao Tang", "Jiaji Rao", "Zhengru Fang", "Changxu Wei", "Yu Wang", "Wenbo Ding", "Chao Yu"]}
+  as_of: []
+- id: t05   # RoboLab (NVlabs)
+  kind: live
+  urls: {github: "https://github.com/NVlabs/RoboLab", arxiv: "2604.09860", page: "https://research.nvidia.com/labs/srl/projects/robolab/"}
+  names: {org: ["NVlabs", "NVLabs"], repo: ["RoboLab"], title: "RoboLab: A High-Fidelity Simulation Benchmark for Analysis of Task Generalist Policies", authors: ["Jenai Xuning Yang", "Rishit Dagli", "Alex Zook", "Hugo Hadfield", "Ankit Goyal", "Stan Birchfield", "Fabio Ramos", "Jonathan Tremblay"]}
+  as_of: []
+- id: t06   # BiGym 2.0
+  kind: live
+  urls: {github: "https://github.com/swirl-uk/BiGym2", arxiv: "2610.07594", hf: ["datasets/SWIRL-Lab/bigym-g1-native60", "datasets/SWIRL-Lab/bigym2-agent-rollouts"], page: "https://bigym2.github.io/"}
+  names: {org: ["swirl-uk", "SWIRL-Lab"], repo: ["BiGym2", "BiGym 2.0", "BiGym", "bigym-g1-native60", "bigym2-agent-rollouts"], title: "BiGym 2.0: Benchmarking Learned and Agent-Developed Policies for Humanoid Household Manipulation", authors: ["Zexi Zhang", "Zecheng Zhu", "Zidong Chen", "Tuya", "Stephen James", "Zulkhuu Tuya"]}
+  as_of: []
+- id: t07   # HALO (Apple)
+  kind: live
+  urls: {github: "https://github.com/apple-aiml-research/ml-halo", arxiv: "2611.06908", page: "https://apple-aiml-research.github.io/ml-halo/"}
+  names: {org: ["apple-aiml-research"], repo: ["ml-halo", "HALO", "Perceptive Humanoid Motion from Simulation"], title: "HALO — Perceptive Humanoid Motion from Simulation", authors: ["Siyuan Hu", "Abulikemu Abuduweili", "Yue Meng", "Shipeng Liu", "Quentin Leboutet", "Chen Chen", "Matthias MÃ¼ller", "Vladlen Koltun"]}
+  as_of: []
+- id: t08   # GR00T-VisualSim2Real (VIRAL arXiv 2511.15200, DoorMan 2512.01061 은 같은 레포)
+  kind: live
+  urls: {github: "https://github.com/NVlabs/GR00T-VisualSim2Real", arxiv: "2511.15200", page: "https://viral-humanoid.github.io/"}
+  names: {org: ["NVlabs", "NVLabs"], repo: ["GR00T-VisualSim2Real", "VisualSim2Real", "VIRAL", "DoorMan"], title: "VIRAL: Visual Sim-to-Real at Scale for Humanoid Loco-Manipulation", authors: ["Tairan He", "Zi Wang", "Haoru Xue", "Qingwei Ben", "Zhengyi Luo", "Wenli Xiao", "Ye Yuan", "Xingye Da", "Fernando CastaÃ±eda", "Shankar Sastry", "Changliu Liu", "Guanya Shi", "Linxi Fan", "Yuke Zhu"]}
+  as_of: []
+- id: t09   # N2M (공식 페이지의 JS 번들에 GitHub와 arXiv 링크)
+  kind: live
+  urls: {page: "https://clvrai.github.io/N2M/", github: "https://github.com/clvrai/N2M", arxiv: "2509.18671"}
+  names: {org: ["clvrai"], repo: ["N2M"], title: "N2M: Bridging Navigation and Manipulation by Learning Pose Preference from Rollout", authors: ["Kaixin Chai", "Hyunjun Lee", "Joseph J. Lim"]}
+  as_of: []
+- id: t10   # MoMaGen (arXiv 2510.18316)
+  kind: live
+  urls: {github: "https://github.com/ChengshuLi/MoMaGen", arxiv: "2510.18316", page: "https://momagen.github.io"}
+  names: {org: ["ChengshuLi"], repo: ["MoMaGen"], title: "MoMaGen: Generating Demonstrations under Soft and Hard Constraints for Multi-Step Bimanual Mobile Manipulation", authors: ["Chengshu Li", "Mengdi Xu", "Arpit Bahety", "Hang Yin", "Yunfan Jiang", "Huang Huang", "Josiah Wong", "Sujay Garlanka", "Cem Gokmen", "Ruohan Zhang", "Weiyu Liu", "Jiajun Wu", "Roberto MartÃ­n-MartÃ­n", "Li Fei-Fei"]}
+  as_of: []
+- id: t11   # Motion Mamba 2.0
+  kind: live
+  urls: {github: "https://github.com/AIGeeksGroup/MotionMamba2.0", arxiv: "2611.29897", page: "https://aigeeksgroup.github.io/MotionMamba2.0", hf: ["AIGeeksGroup/MotionMamba2.0", "datasets/AIGeeksGroup/MotionMamba2.0"]}
+  names: {org: ["AIGeeksGroup"], repo: ["MotionMamba2.0", "MotionMamba2", "Motion Mamba 2.0", "Motion Mamba"], title: "Motion Mamba 2.0: Autoregressive Diffusion Mamba for Long-Horizon Humanoid Control", authors: ["Yue Huang", "Tianshan Zhang", "Zeyu Zhang", "Jayeon Kang", "Akide Liu", "Sungjoon Choi", "Dacheng Tao", "Hao Tang"]}
+  as_of: []
+- id: t12   # wall-x / WALL-OSS 계열 (0.5는 후속 논문)
+  kind: live
+  urls: {github: "https://github.com/X-Square-Robot/wall-x", arxiv: "2509.11766", hf: ["x-square-robot/wall-oss-flow", "x-square-robot/wall-oss-fast", "x-square-robot/wall-oss-0.5", "x-square-robot/wall-oss-flow-0.1"], page: "https://x2robot.com/en/research/68bc2cde8497d7f238dde690"}
+  names: {org: ["X-Square-Robot", "x-square-robot", "X Square Robot", "x2robot"], repo: ["wall-x", "wall-oss", "WALL-OSS", "WALL-X"], title: "Igniting VLMs toward the Embodied Space", authors: ["Andy Zhai", "Brae Liu", "Bruno Fang", "Chalse Cai", "Ellie Ma", "Ethan Yin", "Hao Wang", "Hugo Zhou", "James Wang", "Lights Shi", "Lucy Liang", "Make Wang", "Qian Wang", "Roy Gan", "Ryan Yu", "Shalfun Li", "Starrick Liu", "Sylas Chen", "Vincent Chen", "Zach Xu"]}
+  as_of: ["2026-12-01T08:01:00Z"]
+- id: t13   # Embodied-Harness (Unitree G1)
+  kind: live
+  urls: {github: "https://github.com/HenryLiu0405/Embodied-Harness"}
+  names: {org: [HenryLiu0405], repo: [Embodied-Harness], title: "", authors: []}
+  as_of: []
+- id: t14   # OpenBot-UnitreeG1
+  kind: live
+  urls: {github: "https://github.com/enqinghayashi/OpenBot-UnitreeG1"}
+  names: {org: [enqinghayashi], repo: [OpenBot-UnitreeG1, OpenBot], title: "", authors: []}
+  as_of: []
+- id: t15   # R2SI (Manifold AI)
+  kind: live
+  urls: {github: "https://github.com/manifoldai-research/R2SI", hf: ["manifoldai-research/WorldScape-R2SI"], page: "https://r2si.worldscape.io"}
+  names: {org: [manifoldai-research, ManifoldAI], repo: [R2SI, WorldScape-R2SI, WorldScape], title: "", authors: []}
+  as_of: []
+- id: t16   # GRAIL (NVlabs)
+  kind: live
+  urls: {github: "https://github.com/NVlabs/GRAIL", arxiv: "2606.05160", hf: ["datasets/nvidia/PhysicalAI-Robotics-Locomanipulation-GRAIL"], page: "https://nvlabs.github.io/GRAIL/"}
+  names: {org: ["NVlabs", "NVLabs", "nvidia"], repo: ["GRAIL"], title: "GRAIL: Generating Humanoid Loco-Manipulation from World Models", authors: ["Tianyi Xie", "Haotian Zhang", "Jinhyung Park", "Zi Wang", "Bowen Wen", "Jiefeng Li", "Xueting Li", "Qingwei Ben", "Haoyang Weng", "Yufei Ye", "David Minor", "Tingwu Wang", "Chenfanfu Jiang", "Sanja Fidler", "Jan Kautz", "Linxi Fan", "Yuke Zhu", "Zhengyi Luo", "Umar Iqbal", "Ye Yuan"]}
+  as_of: []
+- id: t17   # Gemini Robotics 2.5 및 ASIMOV 평가 데이터
+  kind: live
+  urls: {hf: ["datasets/google/asimov_agentic"], page: "https://deepmind.google/blog/gemini-robotics-2-5-accelerates-real-world-physical-intelligence/"}
+  names: {org: [DeepMind, google], repo: [Gemini Robotics 2.5, Gemini Robotics, asimov_agentic], title: "", authors: []}
+  as_of: []
+- id: t18   # GR00T 2 (Human-1M-100K와 데이터 탐색기, 모델 가중치 별도 판정)
+  kind: live
+  urls: {page: "https://research.nvidia.com/labs/gear/gr00t-2/", hf: ["datasets/nvidia/PhysicalAI-Human-1M-100K", "spaces/nvidia/PhysicalAI-Human-1M-Explorer"]}
+  names: {org: ["NVIDIA", "nvidia", "GEAR"], repo: ["GR00T 2", "GR00T-2", "GR00T2", "GR00T", "PhysicalAI-Human-1M-100K", "PhysicalAI-Human-1M-Explorer", "Human-1M-100K"], title: "", authors: []}
+  as_of: []
+- id: t19   # V-JEPA 2 (Meta)
+  kind: live
+  urls: {github: "https://github.com/facebookresearch/vjepa2", arxiv: "2506.09985", hf: ["facebook/vjepa2-vitl-fpc64-256", "facebook/vjepa2-vith-fpc64-256", "facebook/vjepa2-vitg-fpc64-256", "facebook/vjepa2-vitg-fpc64-384", "facebook/vjepa2-vitg-fpc64-384-ssv2", "facebook/vjepa2-vitl-fpc16-256-ssv2", "facebook/vjepa2-vitg-fpc32-384-diving48", "facebook/vjepa2-vitl-fpc32-256-diving48"], page: "https://ai.meta.com/research/vjepa/"}
+  names: {org: ["facebookresearch", "facebook", "Meta"], repo: ["vjepa2", "V-JEPA 2", "V-JEPA2", "VJEPA2", "V-JEPA", "VJEPA"], title: "V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning", authors: ["Mido Assran", "Adrien Bardes", "David Fan", "Quentin Garrido", "Russell Howes", "Matthew Muckley", "Ammar Rizvi", "Claire Roberts", "Koustuv Sinha", "Artem Zholus", "Sergio Arnaud", "Abha Gejji", "Ada Martin", "Francois Robert Hogan", "Daniel Dugas", "Piotr Bojanowski", "Vasil Khalidov", "Patrick Labatut", "Francisco Massa", "Marc Szafraniec", "Kapil Krishnakumar", "Yong Li", "Xiaodong Ma", "Sarath Chandar", "Franziska Meier", "Yann LeCun", "Michael Rabbat", "Nicolas Ballas"]}
+  as_of: []
+- id: t20   # FRDV (Humanoids 2026)
+  kind: live
+  urls: {github: "https://github.com/DARoSLab/FRDV", arxiv: "2610.28470", page: "https://daroslab.github.io/frdv/"}
+  names: {org: ["DARoSLab"], repo: ["FRDV"], title: "Fast Motion Retargeting Pipeline for Scalable Humanoid Robot Learning", authors: ["Daniel Marew", "Sangjun Park", "Nisal Perera", "Donghyun Kim"]}
+  as_of: []

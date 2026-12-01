@@ -10,6 +10,7 @@
 - 테스트는 네트워크 없이 통과해야 한다 (HTTP는 `respx` 로 모킹).
 - 상태는 SQLite 하나(`data/watcher.db`, `WATCHER_DB` 로 변경 가능). ORM 없이 `sqlite3` + `migrations/*.sql`.
 - 상태 전이 로직은 `state.py` 의 순수 함수로 두고 DB 접근과 분리한다.
+- `research/` 는 연구용 코드다. LLM 호출 위치 제한(`classify/llm.py`)의 예외로, `research/` 안에서 LLM 을 호출할 수 있다. 새 pip 의존성 금지와 HTTP 타임아웃 규칙은 그대로 적용한다. `release_watcher/` 는 `research/` 를 import 하지 않는다.
 
 ## 개발
 
