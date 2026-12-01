@@ -1,7 +1,10 @@
 """§8 지표. 순수 함수, stdlib 만 쓴다.
 
 빈 분모(예: 정답 released 칸이 없음)는 모두 float("nan") 을 돌려준다. gap_closure 만 §8 규정대로 None("해당 없음").
-preds: {sample_id | pair_id: {cat: status} | None}. None 이나 누락 키 = 응답 없음 (틀린 것으로 센다).
+preds 형식 (None 이나 누락 키 = 응답 없음, 틀린 것으로 센다):
+- 상태: {sample_id: {cat: status} | None}
+- 변경: {pair_id: {"changes": {cat: value}, "docs_only": ...} | None}
+정답 docs_only 쌍에서 응답이 없으면 docs_only 오탐으로 센다.
 """
 import random
 from typing import Callable
@@ -57,8 +60,9 @@ def missing_count(cells) -> int:
 
 def change_metrics(labels, preds, pair_ids) -> dict:
     """preds[pair_id] = {"changes": {cat: value}, ...} | None. 응답 없음은 칸 오답, docs_only 쌍은 오탐으로 센다."""
-    ok = n = upd = upd_hit = do = do_fp = 0
+    ok = n = upd = upd_hit = do = do_fp = miss = 0
     for pid in pair_ids:
+        miss += preds.get(pid) is None
         gold = labels["changes"][pid]
         pc = (preds.get(pid) or {}).get("changes")
         got = {c: (pc or {}).get(c) for c in CATEGORIES}
@@ -71,7 +75,8 @@ def change_metrics(labels, preds, pair_ids) -> dict:
         if gold["docs_only"]:
             do += 1
             do_fp += pc is None or any(got[c] != "unchanged" for c in CATEGORIES)
-    return {"cell_accuracy": _ratio(ok, n), "docs_only_fp": _ratio(do_fp, do), "updated_recall": _ratio(upd_hit, upd)}
+    return {"cell_accuracy": _ratio(ok, n), "docs_only_fp": _ratio(do_fp, do), "updated_recall": _ratio(upd_hit, upd),
+            "missing": miss}
 
 
 def gap_closure(s_card: float, s_x: float, s_teacher: float) -> float | None:
@@ -81,9 +86,12 @@ def gap_closure(s_card: float, s_x: float, s_teacher: float) -> float | None:
 
 
 def cluster_bootstrap(cells_by_cond: dict[str, list], stat: Callable[[dict[str, list]], float],
-                      n: int = 2000, seed: int = 0) -> tuple[float, float, float]:
+                      n: int = 2000, seed: int = 0, min_valid: float = 0.95) -> tuple[float, float, float]:
     """대상 id 복원 추출, 모든 조건에 같은 추출 적용(짝지음). (point, lo2.5, hi97.5).
-    stat 이 nan/None 인 재표집은 버린다. 하나도 남지 않으면 (point, nan, nan)."""
+    - point 가 None/nan 이면 (point, nan, nan).
+    - stat 이 정의된(None/nan 아닌) 재표집이 min_valid * n 보다 적으면 (point, nan, nan):
+      정의되지 않은 재표집을 버리면 구간이 한쪽으로 잘리기 때문이다 (예: gap_closure 의 "해당 없음").
+    - 그 밖에는 정의된 재표집들의 백분위수."""
     by_t = {k: {} for k in cells_by_cond}
     for k, cells in cells_by_cond.items():
         for c in cells:
@@ -98,7 +106,7 @@ def cluster_bootstrap(cells_by_cond: dict[str, list], stat: Callable[[dict[str, 
             vals.append(v)
     vals.sort()
     point = stat({k: list(v) for k, v in cells_by_cond.items()})
-    if not vals:
+    if point is None or point != point or len(vals) < min_valid * n:
         return point, NAN, NAN
     m = len(vals) - 1
     return point, vals[round(0.025 * m)], vals[round(0.975 * m)]
