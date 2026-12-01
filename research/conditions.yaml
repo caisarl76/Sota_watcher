@@ -1,10 +1,11 @@
 # 조건별 고정 구성 (§3.2). 격리 검사 통과 후 `frozen: 날짜` 를 추가하고 그 뒤로 고치지 않는다.
 # argv 자리표시자: {schema}=스키마 JSON 문자열, {schema_path}, {workdir}. 프롬프트는 stdin.
 T-open-C:
+  frozen: 2026-12-01
   cli: claude
   model: claude-fable-5-2
   inputs: open
-  argv: [claude, -p, --model, claude-fable-5-2, --output-format, stream-json, --verbose, --json-schema, "{schema}", --tools, "Read,WebFetch,WebSearch,Bash", --allowedTools, "WebFetch WebSearch Bash(curl:*)", --max-budget-usd, "3"]
+  argv: [claude, -p, --model, claude-fable-5-2, --output-format, stream-json, --verbose, --json-schema, "{schema}", --tools, "Read,WebFetch,WebSearch,Bash", --allowedTools, "WebFetch WebSearch Bash(curl:*)", --max-budget-usd, "4"]
 T-bundle-C:
   frozen: 2026-12-01
   cli: claude
@@ -25,6 +26,7 @@ T-bundle-G:
   inputs: bundle
   argv: [codex, exec, --json, -m, gpt-6.2-astra, --skip-git-repo-check, -C, "{workdir}", --output-schema, "{schema_path}", -s, read-only, -c, model_reasoning_summary=detailed, -c, tools.web_search=false]
 C-compile:
+  frozen: 2026-12-01
   cli: claude
   model: claude-fable-5-2
   inputs: compile
