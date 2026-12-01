@@ -22,7 +22,7 @@ import yaml
 from . import dataset, genon, prompts
 from . import metrics as M
 from .anonymize import anonymize_diff
-from .budget import Budget, BudgetExceeded, run_ordered
+from .budget import Budget, run_ordered
 from .bundle_diff import bundle_diff
 from .sandbox import final_json, parse_events
 from .types import CATEGORIES
@@ -217,8 +217,9 @@ def _run_one(job: Job, phase: str, budget: Budget, out_dir: Path, ctx: _Ctx) -> 
 
 
 def run_jobs(jobs: list[Job], phase: str, budget: Budget, out_dir: Path) -> dict[str, dict | None]:
-    """build: 순서대로 한 번씩 (결과 파일이 있으면 건너뜀, 예산 초과면 멈춤).
-    test: 상태·변경의 첫 시도 → 선행 상태가 있는 change_e2e 의 첫 시도 → 무작위 재시도 (run_ordered).
+    """build: 순서대로 한 번씩 (결과 파일이 있으면 건너뜀). 예산 초과면 BudgetExceeded 를 그대로 올린다.
+    test: 상태·변경의 첫 시도 → 선행 상태가 있는 change_e2e 의 첫 시도 → 무작위 재시도 (run_ordered)
+    → 재시도로 선행 상태가 생긴 change_e2e. 예산 초과는 run_ordered 가 멈추고 남은 칸은 응답 없음.
     반환값은 디스크의 결과 파일에서 다시 읽는다 (이전 실행의 성공 포함)."""
     out_dir, ctx = Path(out_dir), _Ctx()
     by_id = {j.id: j for j in jobs}
@@ -228,17 +229,23 @@ def run_jobs(jobs: list[Job], phase: str, budget: Budget, out_dir: Path) -> dict
 
     if phase == "build":
         for j in jobs:
-            try:
-                one(j.id)
-            except BudgetExceeded:
-                break
+            one(j.id)  # BudgetExceeded 는 전파 (호출자가 중단을 알린다)
     elif phase == "test":
         state = out_dir / "test_state.jsonl"
         main = [j.id for j in jobs if j.task != "change_e2e"]
+        e2e = [j for j in jobs if j.task == "change_e2e"]
+        ran: list[str] = []
+
+        def ready() -> list[str]:
+            return [j.id for j in e2e if j.id not in ran and _read(j.depends_on, phase, out_dir) is not None]
+
         run_ordered(main, one, state, max_retries=0)
-        # ponytail: 재시도 단계에서야 생긴 선행 예측의 e2e 는 이번 실행에서 돌지 않는다 (다음 eval-test 가 돈다).
-        ready = [j.id for j in jobs if j.task == "change_e2e" and _read(j.depends_on, phase, out_dir) is not None]
-        run_ordered(main + ready, one, state)
+        ran += ready()
+        run_ordered(main + ran, one, state)
+        # R29: 재시도로 선행 예측이 생긴 e2e 는 같은 실행에서 첫 시도(+재시도). 새로 준비되는 job 이 없을 때까지.
+        while new := ready():
+            ran += new
+            run_ordered(new, one, state)
     else:
         raise ValueError(f"unknown phase {phase!r}")
     return {j.id: _load(j, phase, out_dir) for j in jobs}
@@ -246,20 +253,48 @@ def run_jobs(jobs: list[Job], phase: str, budget: Budget, out_dir: Path) -> dict
 
 # --- test 실험 고정 ---
 
-def teacher_preds(cond: str, keys: list[tuple[str, str]]) -> dict[str, dict | None]:
-    """같은 묶음을 본 teacher 궤적의 최종 판정 (실패 기록 제외, 여러 개면 마지막에 끝난 것)."""
+def _teacher_output(p: Path) -> dict | None:
+    meta = p.with_suffix(".meta.json")
+    m = json.loads(meta.read_text()) if meta.exists() else {"error": "no meta"}
+    return final_json(parse_events(p.read_text(encoding="utf-8"))) if m.get("error") is None else None
+
+
+def teacher_files(cond: str, keys: list[tuple[str, str]]) -> dict[str, Path | None]:
+    """같은 묶음을 본 teacher 궤적 파일 (실패 기록 제외, 여러 개면 마지막에 끝난 것)."""
     card = prompts.card_text().encode()
-    out: dict[str, dict | None] = {}
+    out: dict[str, Path | None] = {}
     for sid, form in keys:
         ih = prompts.input_hash({"task_card.md": card, "bundle.json": (BUNDLES / f"{sid}.{form}.json").read_bytes()})
         best = None
-        for p in Path(RUNS).glob(f"*/{sid}.{form}/{cond}.*.{ih}.jsonl"):
-            meta = p.with_suffix(".meta.json")
-            m = json.loads(meta.read_text()) if meta.exists() else {"error": "no meta"}
-            o = final_json(parse_events(p.read_text(encoding="utf-8"))) if m.get("error") is None else None
-            if o is not None and (best is None or (m.get("finished_at") or "") >= best[0]):
-                best = (m.get("finished_at") or "", o)
-        out[sid] = _pred_state(best[1]) if best else None
+        for p in sorted(Path(RUNS).glob(f"*/{sid}.{form}/{cond}.*.{ih}.jsonl")):
+            if _teacher_output(p) is None:
+                continue
+            fin = json.loads(p.with_suffix(".meta.json").read_text()).get("finished_at") or ""
+            if best is None or fin >= best[0]:
+                best = (fin, p)
+        out[sid] = best[1] if best else None
+    return out
+
+
+def teacher_preds(cond: str, keys: list[tuple[str, str]]) -> dict[str, dict | None]:
+    return {sid: _pred_state(_teacher_output(p)) if p else None for sid, p in teacher_files(cond, keys).items()}
+
+
+def _teacher_sha(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes() + p.with_suffix(".meta.json").read_bytes()).hexdigest()
+
+
+def _frozen_teacher_preds(man: dict) -> dict[str, dict | None]:
+    """R27: manifest 에 고정한 기준 teacher 의 test 예측 파일만 쓴다. 바뀌었거나 없어졌으면 거부."""
+    out = {}
+    for sid, rec in man["teacher_test_files"].items():
+        if rec is None:
+            out[sid] = None
+            continue
+        p = Path(RUNS) / rec["file"]
+        if not p.exists() or not p.with_suffix(".meta.json").exists() or _teacher_sha(p) != rec["sha256"]:
+            raise RuntimeError(f"baseline teacher predictions changed: {rec['file']}")
+        out[sid] = _pred_state(_teacher_output(p))
     return out
 
 
@@ -268,10 +303,13 @@ def _nan_none(v):
 
 
 def _baseline_teacher(ctx: _Ctx) -> tuple[str | None, dict]:
-    """§8: build 셋 주 표본에서 S 가 높은 T-bundle-*. 궤적이 없으면 None."""
+    """§8: build 셋 주 표본에서 S 가 높은 T-bundle-*. 응답 없음은 틀린 칸이지만,
+    유효한 궤적이 하나도 없는 teacher 는 후보가 아니다 (S=0 으로 뽑히지 않게). 후보가 없으면 None."""
     keys = dataset.main_keys(ctx.targets, "build")
     sids = [s for s, _ in keys]
-    scores = {c: _nan_none(M.S(M.state_cells(ctx.labels, teacher_preds(c, keys), sids))) for c in TEACHERS}
+    preds = {c: teacher_preds(c, keys) for c in TEACHERS}
+    scores = {c: _nan_none(M.S(M.state_cells(ctx.labels, p, sids))) if any(p.values()) else None
+              for c, p in preds.items()}
     valid = {c: s for c, s in scores.items() if s is not None}
     return (max(valid, key=valid.get) if valid else None), scores
 
@@ -283,7 +321,7 @@ def _fixed(ctx: _Ctx, jobs: list[Job]) -> dict:
             "skills": {p.name: _sha(p) for p in skills}}
 
 
-def start_or_resume_test(out_dir: Path) -> list[Job]:
+def start_or_resume_test(out_dir: Path, allow_no_baseline: bool = False) -> list[Job]:
     out_dir, ctx = Path(out_dir), _Ctx()
     man_p = out_dir / "test_manifest.json"
     fixed = _fixed(ctx, _test_jobs(ctx))
@@ -292,8 +330,16 @@ def start_or_resume_test(out_dir: Path) -> list[Job]:
         if any(man.get(k) != v for k, v in fixed.items()):
             raise RuntimeError("test experiment already started with different inputs")
         return [Job(**d) for d in man["jobs"]]
+    if (out_dir / "preds" / "test").exists() or (out_dir / "test_state.jsonl").exists():
+        raise RuntimeError("test results exist without test_manifest.json; refusing to start a new test experiment")
     teacher, scores = _baseline_teacher(ctx)
+    if teacher is None and not allow_no_baseline:
+        raise RuntimeError("baseline teacher cannot be determined (no valid T-bundle-* build traces); "
+                           "pass allow_no_baseline=True to run without gap closure")
+    files = teacher_files(teacher, dataset.main_keys(ctx.targets, "test")) if teacher else {}
     _write(man_p, {**fixed, "baseline_teacher": teacher, "teacher_build_S": scores,
+                   "teacher_test_files": {s: p and {"file": p.relative_to(RUNS).as_posix(), "sha256": _teacher_sha(p)}
+                                          for s, p in files.items()},
                    "created_at": datetime.now(timezone.utc).isoformat()})
     return [Job(**d) for d in fixed["jobs"]]
 
@@ -404,7 +450,7 @@ def report(out_dir: Path) -> Path:
     main_sids = [s for s, _ in main]
     hist = [s for s, _ in dataset.aux_keys(ctx.targets)]
     teacher = man.get("baseline_teacher")
-    tpreds = teacher_preds(teacher, main) if teacher else None
+    tpreds = _frozen_teacher_preds(man) if teacher else None
 
     def spreds(cond, model, keys):
         ks = set(keys)

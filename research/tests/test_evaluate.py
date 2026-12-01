@@ -32,6 +32,7 @@ class FakeGenon:
 
     def __init__(self):
         self.log, self.seen, self.fail_first_of, self.interrupt_after, self.calls = [], [], set(), None, 0
+        self.fail_first_if = lambda model, prompt, task: False
         self._order: list = []
 
     @property
@@ -52,7 +53,7 @@ class FakeGenon:
         first = ident not in self._order
         if first:
             self._order.append(ident)
-        fail = first and (self._order.index(ident) in self.fail_first_of)
+        fail = first and (self._order.index(ident) in self.fail_first_of or self.fail_first_if(model, prompt, task))
         self.seen.append(prompt)
         self.log.append((model, prompt, task, not fail))
         if fail:
@@ -119,6 +120,9 @@ def ds(tmp_path, monkeypatch, http):
         monkeypatch.setattr(evaluate, name, val)
     monkeypatch.setenv("GENON_API_KEY", "test-key")
     _FAKE = FakeGenon()
+    for sid, form in dataset.main_keys(ts):
+        _teacher_run(sid, form, "T-bundle-C", "not_released")  # build 셋에서 더 높다 (정답 대부분 not_released)
+        _teacher_run(sid, form, "T-bundle-G", "released")
     http.post(genon.ENDPOINT).mock(side_effect=lambda req: _FAKE(req))
     return d
 
@@ -310,10 +314,10 @@ def test_build_job_with_bundle_edited_after_planning_is_refused(tmp_path, monkey
         run_jobs(jobs, "build", budget(tmp_path), tmp_path)
 
 
-def _teacher_run(sid, form, cond, status):
+def _teacher_run(sid, form, cond, status, run_id="r1"):
     files = {"task_card.md": prompts.card_text().encode(),
              "bundle.json": (evaluate.BUNDLES / f"{sid}.{form}.json").read_bytes()}
-    p = evaluate.RUNS / "r1" / f"{sid}.{form}" / f"{cond}.abcd1234.{prompts.input_hash(files)}.jsonl"
+    p = evaluate.RUNS / run_id / f"{sid}.{form}" / f"{cond}.abcd1234.{prompts.input_hash(files)}.jsonl"
     p.parent.mkdir(parents=True, exist_ok=True)
     out = {"labels": {c: {"status": status, "confidence": 1, "evidence": []} for c in CATEGORIES},
            "missing_from_bundle": []}
@@ -323,13 +327,10 @@ def _teacher_run(sid, form, cond, status):
 
 def test_report_baseline_teacher_and_tables(tmp_path, monkeypatch):
     ts = dataset.load_targets(evaluate.TARGETS)
-    for sid, form in dataset.main_keys(ts):
-        _teacher_run(sid, form, "T-bundle-C", "not_released")  # build 셋에서 더 높다 (정답 대부분 not_released)
-        _teacher_run(sid, form, "T-bundle-G", "released")
     jobs = start_or_resume_test(tmp_path)
     man = json.loads((tmp_path / "test_manifest.json").read_text())
     assert man["baseline_teacher"] == "T-bundle-C"
-    assert {"labels_v1_sha256", "skills", "card_sha256"} <= set(man)
+    assert {"labels_v1_sha256", "skills", "card_sha256", "teacher_test_files"} <= set(man)
     run_jobs(jobs, "test", budget(tmp_path), tmp_path)
     text = report(tmp_path).read_text()
     assert "미실시" in text and "card+model" in text and "T-bundle-C" in text
@@ -357,3 +358,68 @@ def test_cli_eval_commands_help():
     for cmd in ("eval-build", "eval-test", "report"):
         r = CliRunner().invoke(app, [cmd, "--help"])
         assert r.exit_code == 0, r.output
+
+
+# --- fix round 1 ---
+
+def test_no_baseline_teacher_refuses_new_test(tmp_path, monkeypatch, ds):
+    import shutil
+    shutil.rmtree(evaluate.RUNS)
+    with pytest.raises(RuntimeError, match="baseline teacher"):
+        start_or_resume_test(tmp_path)
+    assert not (tmp_path / "test_manifest.json").exists()
+    assert start_or_resume_test(tmp_path, allow_no_baseline=True)
+    assert json.loads((tmp_path / "test_manifest.json").read_text())["baseline_teacher"] is None
+
+
+def test_report_refuses_changed_teacher_predictions(tmp_path, monkeypatch):
+    jobs = start_or_resume_test(tmp_path)
+    run_jobs(jobs, "test", budget(tmp_path), tmp_path)
+    sid, form = dataset.main_keys(dataset.load_targets(evaluate.TARGETS), "test")[0]
+    _teacher_run(sid, form, "T-bundle-C", "released")  # 같은 파일을 다른 판정으로 덮어씀
+    with pytest.raises(RuntimeError, match="baseline teacher predictions changed"):
+        report(tmp_path)
+
+
+def test_report_uses_frozen_teacher_files(tmp_path, monkeypatch):
+    jobs = start_or_resume_test(tmp_path)
+    run_jobs(jobs, "test", budget(tmp_path), tmp_path)
+    sid, form = dataset.main_keys(dataset.load_targets(evaluate.TARGETS), "test")[0]
+    _teacher_run(sid, form, "T-bundle-C", "released", run_id="r2")  # 나중에 생긴 궤적은 무시
+    assert "| teacher | T-bundle-C | 0.750" in report(tmp_path).read_text()
+
+
+@pytest.mark.parametrize("leftover", ["preds", "state"])
+def test_results_without_manifest_refuse_new_test(tmp_path, monkeypatch, leftover):
+    if leftover == "preds":
+        (tmp_path / "preds" / "test").mkdir(parents=True)
+    else:
+        (tmp_path / "test_state.jsonl").write_text("")
+    with pytest.raises(RuntimeError, match="without test_manifest"):
+        start_or_resume_test(tmp_path)
+
+
+def test_late_e2e_runs_in_same_invocation(tmp_path, monkeypatch):
+    jobs = start_or_resume_test(tmp_path)
+    dep = next(j for j in jobs if j.task == "change_e2e" and j.model == "haiku").depends_on
+    prev = dep.split("/")[-1].split(".")[0]
+    _FAKE.fail_first_if = lambda model, prompt, task: (
+        task == "state" and "haiku 절차" in prompt and '"form":"anonymized"' in prompt and f'"sample_id":"{prev}"' in prompt)
+    res = run_jobs(jobs, "test", budget(tmp_path), tmp_path)
+    assert sum(not ok for *_, ok in _FAKE.log) == 1   # 선행 상태 job 이 첫 시도에서 실패
+    assert all(v is not None for v in res.values())    # 재시도로 생긴 선행 예측의 e2e 도 같은 실행에서 돈다
+
+
+def test_build_budget_exceeded_propagates_and_cli_exits_1(tmp_path, monkeypatch):
+    from typer.testing import CliRunner
+
+    from research.budget import BudgetExceeded
+    from research.cli import app
+    tiny = lambda: Budget(tmp_path / "b.jsonl", cap_usd=33.0, test_reserve_usd=33.0)  # build 한도 0
+    with pytest.raises(BudgetExceeded):
+        run_jobs(build_jobs("card", "haiku"), "build", tiny(), tmp_path)
+    monkeypatch.setattr(evaluate, "OUT", tmp_path)
+    monkeypatch.setattr(evaluate, "budget", tiny)
+    r = CliRunner().invoke(app, ["eval-build", "--cond", "card", "--model", "haiku"])
+    assert r.exit_code == 1 and "budget exceeded" in r.output
+    assert not (tmp_path / "build").exists() and _FAKE.n == 0

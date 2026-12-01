@@ -197,15 +197,21 @@ def eval_build_cmd(cond: str = typer.Option(..., "--cond", help="card | card+sha
     import json
 
     from . import evaluate as ev
+    from .budget import BudgetExceeded
 
     if cond not in ev.CONDS or model not in ev.EXEC_MODELS or (patch and cond != "card+model"):
         typer.echo(f"bad --cond/--model/--round: {cond} {model} {patch}", err=True)
         raise typer.Exit(1)
-    if patch:
-        s = ev.patch_round(model, patch)
-    else:
-        jobs = ev.build_jobs(cond, model)
-        s = ev.build_summary(jobs, ev.run_jobs(jobs, "build", ev.budget(), ev.OUT))
+    try:
+        if patch:
+            s = ev.patch_round(model, patch)
+        else:
+            jobs = ev.build_jobs(cond, model)
+            s = ev.build_summary(jobs, ev.run_jobs(jobs, "build", ev.budget(), ev.OUT))
+    except BudgetExceeded as e:
+        typer.echo(f"STOPPED: Genon build budget exceeded ({e}). Results so far are in {ev.OUT / 'preds/build'}; "
+                   "no summary written.", err=True)
+        raise typer.Exit(1)
     p = ev.OUT / "build" / f"{cond}.{model}.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(s, ensure_ascii=False, indent=1))
@@ -213,16 +219,16 @@ def eval_build_cmd(cond: str = typer.Option(..., "--cond", help="card | card+sha
 
 
 @app.command("eval-test")
-def eval_test_cmd():
-    """test 실험 전체를 시작하거나 재개한다 (유료: Genon, 1회만). 입력이 바뀌었으면 거부한다."""
-    import json
-
+def eval_test_cmd(allow_no_baseline: bool = typer.Option(False, "--allow-no-baseline",
+                                                       help="기준 teacher 없이 시작 (격차 축소율 해당 없음)")):
+    """test 실험 전체를 시작하거나 재개한다 (유료: Genon, 1회만). 입력이 바뀌었거나 기준 teacher 가 없으면 거부한다."""
     from . import evaluate as ev
 
-    jobs = ev.start_or_resume_test(ev.OUT)
-    man = json.loads((ev.OUT / "test_manifest.json").read_text())
-    if man.get("baseline_teacher") is None:
-        typer.echo("WARNING: baseline teacher not fixed (no T-bundle-* traces): gap closure will be N/A", err=True)
+    try:
+        jobs = ev.start_or_resume_test(ev.OUT, allow_no_baseline=allow_no_baseline)
+    except RuntimeError as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(1)
     res = ev.run_jobs(jobs, "test", ev.budget(), ev.OUT)
     typer.echo(f"{sum(v is not None for v in res.values())}/{len(res)} jobs with output")
 
