@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Callable
 
 import httpx
+from huggingface_hub import HfApi
 
 from .bundle import GH_API, _first_capture, _gh, _ts
 from .timeline import asset_exists_since
@@ -48,9 +49,9 @@ def classify(open_t: Trace, bundle_t: Trace, bundle: dict, as_of: datetime,
     return rows
 
 
-def write_report(rows: list[dict], path: Path = REPORT) -> Path:
+def write_report(rows: list[dict], path: Path = REPORT, header: str = "") -> Path:
     gaps = [r for r in rows if r["class"] == "collector_gap"]
-    lines = ["# 수집기 누락", "", "| category | evidence_url | key | open trace | bundle trace |", "|---|---|---|---|---|"]
+    lines = ["# 수집기 누락", "", *([header, ""] if header else []), "| category | evidence_url | key | open trace | bundle trace |", "|---|---|---|---|---|"]
     lines += [f"| {r['category']} | {r['evidence_url']} | {r['key']} | {r['open_trace_id']} | {r['bundle_trace_id']} |" for r in gaps]
     lines += ["", *(f"- {c}: {sum(r['class'] == c for r in rows)}" for c in ("time_skew", "model_variance"))]
     path = Path(path)
@@ -59,8 +60,26 @@ def write_report(rows: list[dict], path: Path = REPORT) -> Path:
     return path
 
 
-def make_evidence_since(client: httpx.Client) -> Callable[[str, str], datetime | None]:
-    """실사용 evidence_since: GitHub 릴리스/asset 은 서버 시각, 그 밖에는 URL 의 첫 Wayback 캡처. 모르면 None."""
+def _hf_first_with(api: HfApi, url: str, key: str) -> datetime | None:
+    """HF repo 의 커밋 이력에서 파일 목록에 key 가 처음 나타난 커밋 시각."""
+    m = re.match(r"https?://huggingface\.co/(datasets/|spaces/)?([^/]+/[^/?#]+)", url)
+    if not m or not key:
+        return None
+    kind = {"datasets/": "dataset", "spaces/": "space"}.get(m[1], "model")
+    try:
+        for c in sorted(api.list_repo_commits(m[2], repo_type=kind), key=lambda c: c.created_at):
+            if any(key in f for f in api.list_repo_files(m[2], revision=c.commit_id, repo_type=kind)):
+                return c.created_at
+    except Exception:  # 조회 실패 = 시점을 입증할 수 없음
+        return None
+    return None
+
+
+def make_evidence_since(client: httpx.Client, api: HfApi | None = None) -> Callable[[str, str], datetime | None]:
+    """실사용 evidence_since: GitHub 릴리스/asset 은 서버 시각, HF 는 커밋 이력, 그 밖에는 key 가 URL 에 있을 때만
+    첫 Wayback 캡처. 입증할 수 없으면 None (→ time_skew)."""
+    api = api or HfApi()
+
     def since(url: str, key: str) -> datetime | None:
         m = re.match(r"https?://github\.com/([^/]+)/([^/]+)/releases", url)
         if m:
@@ -73,5 +92,9 @@ def make_evidence_since(client: httpx.Client) -> Callable[[str, str], datetime |
                             return asset_exists_since(_ts(a["created_at"]), pub)
                     if key and key in (rel.get("tag_name") or "") and pub:
                         return pub
+        if "huggingface.co/" in url:
+            return _hf_first_with(api, url, key)
+        if key and key not in url:
+            return None  # 같은 URL 의 첫 캡처는 key 가 그때 있었다는 증거가 아니다
         return _first_capture(client, re.sub(r"^https?://", "", url))
     return since

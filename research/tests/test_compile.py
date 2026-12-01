@@ -71,3 +71,30 @@ def test_run_accepts_clean_output(tmp_path, monkeypatch):
     monkeypatch.setattr(compile_skill, "_inputs", lambda run_id: ([t], [], labels_all_match("a@1"), []))
     p = compile_skill.run("r1", runner=fake_run_final(out), out_root=tmp_path)
     assert p.read_text() == out["skill_md"] and (tmp_path / "out/rules_candidates.yaml").exists()
+
+
+def test_memorization_catches_name_before_korean_particle():
+    assert check_memorization("OpenOrg의 README 를 본다", [target(org=["OpenOrg"])]) == ["OpenOrg"]
+
+
+def change_trace(pid, changes):
+    return Trace(f"r1/{pid}.anonymized/T-bundle-C.aaaa.bbbb", "T-bundle-C", pid, [], {"changes": changes})
+
+
+def test_select_traces_change_pairs_and_missing_labels():
+    cats = ("model_release", "inference_code", "training_code", "dataset", "demo_space")
+    lab = {"changes": {"a@1->a@2": {"changes": {c: "unchanged" for c in cats}}}}
+    good = change_trace("a@1->a@2", {c: "unchanged" for c in cats})
+    bad = change_trace("a@1->a@2", {**{c: "unchanged" for c in cats}, "dataset": "added"})
+    nolabel = change_trace("a@2->a@3", {c: "unchanged" for c in cats})
+    test_split = change_trace("t_test@1->t_test@2", {c: "unchanged" for c in cats})
+    m, c = select_traces([good, bad, nolabel, test_split, trace("zz@1")], lab, lambda t: "test" if t == "t_test" else "build")
+    assert m == [good] and c == [bad]
+
+
+def test_rejection_saves_rules_candidates(tmp_path, monkeypatch):
+    out = {"skill_md": "- 근거 없는 줄\n", "rules_candidates_yaml": "rules: []\n"}
+    monkeypatch.setattr(compile_skill, "_inputs", lambda run_id: ([trace("a@1")], [], labels_all_match("a@1"), []))
+    with pytest.raises(SystemExit):
+        compile_skill.run("r1", runner=fake_run_final(out), out_root=tmp_path)
+    assert (tmp_path / "skills/release-state/rules_candidates.rejected.yaml").read_text() == "rules: []\n"

@@ -165,6 +165,8 @@ def gaps_cmd(run_id: str = typer.Option(..., "--run-id"), targets: Path = TARGET
     since = gaps.make_evidence_since(make_client())
     for od in sorted(runs.glob("*.original")):
         sid = od.name.rsplit(".", 1)[0]
+        if dataset.split_of(sid.split("@")[0]) != "build":
+            continue  # §7.2: test 셋은 보이지 않는다
         for op in od.glob("T-open-*.jsonl"):
             ot = traces.normalize(op, op.stem.split(".")[0])
             model = cond[ot.condition]["cli"]
@@ -172,10 +174,10 @@ def gaps_cmd(run_id: str = typer.Option(..., "--run-id"), targets: Path = TARGET
                 bt = traces.normalize(bp, bp.stem.split(".")[0])
                 if cond[bt.condition]["cli"] != model:
                     continue
-                bf = BUNDLES / f"{sid}.full.json"  # 익명화 전 묶음: open 궤적의 URL 은 실제 URL 이다
+                bf = BUNDLES / f"{sid}.original.json"  # bundle teacher 가 실제로 읽은 묶음 (live 는 항상 original)
                 b = json.loads(bf.read_text(encoding="utf-8"))
                 rows += gaps.classify(ot, bt, b, parse_ts(b["as_of"]), since)
-    typer.echo(str(gaps.write_report(rows)))
+    typer.echo(str(gaps.write_report(rows, header="split: build only")))
     typer.echo(f"{len(rows)} disagreements")
 
 

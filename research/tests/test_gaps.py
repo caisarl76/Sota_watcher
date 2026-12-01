@@ -64,3 +64,26 @@ def test_write_report_lists_only_gaps(tmp_path):
     write_report(rows, p)
     t = p.read_text()
     assert "k1" in t and "k2" not in t and "time_skew: 1" in t
+
+
+def _fake_api(history):
+    """history: [(commit_id, created_at, files)]"""
+    from types import SimpleNamespace
+    return SimpleNamespace(
+        list_repo_commits=lambda name, repo_type: [SimpleNamespace(commit_id=c, created_at=t) for c, t, _ in history],
+        list_repo_files=lambda name, revision, repo_type: next(f for c, _, f in history if c == revision))
+
+
+def test_hf_evidence_uses_first_commit_with_key():
+    from research.gaps import make_evidence_since
+    api = _fake_api([("c2", parse_ts("2026-12-05T00:00:00Z"), ["config.json", "model.safetensors"]),
+                     ("c1", parse_ts("2026-11-01T00:00:00Z"), ["config.json"])])
+    since = make_evidence_since(None, api)
+    assert since("https://huggingface.co/o/m", "model.safetensors") == parse_ts("2026-12-05T00:00:00Z")
+    assert since("https://huggingface.co/o/m", "absent.bin") is None
+
+
+def test_wayback_fallback_needs_key_in_url(http):
+    from research.gaps import make_evidence_since
+    since = make_evidence_since(None, _fake_api([]))
+    assert since("https://example.com/page", "some-key") is None  # no network call, no Wayback

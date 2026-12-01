@@ -19,17 +19,31 @@ TRACE_RE = re.compile(r"\[trace:\s*([^\]\s]+)\s*\]")
 ITEM_RE = re.compile(r"^\s*([-*]|\d+\.)\s")
 
 
+def _target_id(sample_id: str) -> str:
+    return sample_id.split("->")[0].split("@")[0]
+
+
 def select_traces(traces: list[Trace], labels: dict, split_of: Callable[[str], str]) -> tuple[list[Trace], list[Trace]]:
-    """build 셋만. 라벨의 모든 비-unclear 칸이 teacher final 과 같으면 matched, 아니면 contrast."""
+    """build 셋만. 상태 궤적: 라벨의 모든 비-unclear 칸이 같으면 matched. 변경 쌍 궤적(`->`): changes 가 모두 같으면 matched.
+    라벨이 없는 샘플/쌍은 건너뛴다."""
     matched, contrast = [], []
     for t in traces:
-        if split_of(t.sample_id.split("@")[0]) != "build":
+        if split_of(_target_id(t.sample_id)) != "build":
             continue
-        lab = (labels.get("states") or {}).get(t.sample_id) or {}
-        got = ((t.final or {}).get("labels") or {})
-        ok = t.final is not None and all(
-            (lab.get(c) or {}).get("status") == (got.get(c) or {}).get("status")
-            for c in CATEGORIES if (lab.get(c) or {}).get("status") not in (None, "unclear"))
+        if "->" in t.sample_id:
+            lab = ((labels.get("changes") or {}).get(t.sample_id) or {}).get("changes")
+            if not lab:
+                continue
+            got = (t.final or {}).get("changes") or {}
+            ok = t.final is not None and all(got.get(c) == lab.get(c) for c in CATEGORIES)
+        else:
+            lab = (labels.get("states") or {}).get(t.sample_id)
+            if not lab:
+                continue
+            got = ((t.final or {}).get("labels") or {})
+            ok = t.final is not None and all(
+                (lab.get(c) or {}).get("status") == (got.get(c) or {}).get("status")
+                for c in CATEGORIES if (lab.get(c) or {}).get("status") not in (None, "unclear"))
         (matched if ok else contrast).append(t)
     return matched, contrast
 
@@ -43,7 +57,7 @@ def compiler_files(matched: list[Trace], contrast: list[Trace], labels: dict) ->
         for t in ts:
             files[f"traces/{kind}/{t.trace_id}.json"] = j(asdict(t))
     sids = {t.sample_id for t in matched + contrast}
-    files["labels.json"] = j({s: (labels.get("states") or {}).get(s) for s in sorted(sids)})
+    files["labels.json"] = j({s: ((labels.get("changes") if "->" in s else labels.get("states")) or {}).get(s) for s in sorted(sids)})
     files["compiler.md"] = (prompts.TEACHER_DIR / "compiler.md").read_bytes()
     return files
 
@@ -75,7 +89,7 @@ def check_memorization(text: str, targets) -> list[str]:
     found = [m.group(0) for m in re.finditer(r"(?:github\.com|huggingface\.co)/[\w.-]+(?:/[\w.-]+)?", text, re.I)]
     for t in targets:
         for n in _names(t):
-            found += [m.group(0) for m in re.finditer(rf"(?<![\w]){re.escape(n)}(?![\w])", text, re.I)]
+            found += [m.group(0) for m in re.finditer(rf"(?<![A-Za-z0-9_]){re.escape(n)}(?![A-Za-z0-9_])", text, re.I)]
     return found
 
 
@@ -85,7 +99,7 @@ def _inputs(run_id: str, targets: Path = Path("research/dataset/targets.yaml"),
     ts = dataset.load_targets(targets)
     lab = dataset.load_frozen(labels)
     traces = [normalize(p, p.stem.split(".")[0]) for p in sorted((RUNS / run_id).glob("*/*.jsonl"))
-              if "->" not in p.parent.name and ".meta" not in p.name and "-bundle-" in p.name]
+              if ".meta" not in p.name and "-bundle-" in p.name]
     m, c = select_traces(traces, lab, dataset.split_of)
     return m, c, lab, ts
 
@@ -113,6 +127,7 @@ def run(run_id: str, runner: Callable = subprocess.run, out_root: Path = OUT) ->
     if errs:
         rej = d / "SKILL.rejected.md"
         rej.write_text(md + "\n\n<!-- rejected:\n" + "\n".join(errs) + "\n-->\n", encoding="utf-8")
+        (d / "rules_candidates.rejected.yaml").write_text(rules, encoding="utf-8")
         raise SystemExit(1)
     (d / "SKILL.md").write_text(md, encoding="utf-8")
     o = Path(out_root) / "out/rules_candidates.yaml"
