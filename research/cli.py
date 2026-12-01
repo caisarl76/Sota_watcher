@@ -39,6 +39,7 @@ BUNDLES = Path("research/dataset/bundles")
 @app.command("bundle")
 def bundle_cmd(target_id: str, as_of: str = typer.Option(None, "--as-of"), targets: Path = TARGETS):
     """묶음을 만든다. historical 은 as_of 별로(또는 --as-of 하나), live 는 지금 시각으로."""
+    import json
     from datetime import datetime, timezone
 
     from . import anonymize as anon
@@ -58,7 +59,8 @@ def bundle_cmd(target_id: str, as_of: str = typer.Option(None, "--as-of"), targe
             typer.echo(str(e), err=True)
             raise typer.Exit(1)
         if t.kind == "historical":
-            anon.anonymize(b, t.names, out_dir=BUNDLES)
+            full = json.loads((BUNDLES / f"{b['sample_id']}.full.json").read_text())
+            anon.anonymize(full, t.names, out_dir=BUNDLES)
         typer.echo(f"{b['sample_id']} items={len(b['items'])} truncated={b['truncated']}")
 
 

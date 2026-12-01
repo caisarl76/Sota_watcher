@@ -22,8 +22,6 @@ from huggingface_hub import HfApi
 from huggingface_hub.errors import RepositoryNotFoundError
 
 from release_watcher.collectors.base import CollectorError, RateLimited, make_client, request
-from release_watcher.collectors.github import GitHubCollector
-from release_watcher.models import Source
 
 from .dataset import Target, sample_id
 from .timeline import (Probe, asset_exists_since, item_available, link_available, parse_ts, public_by,
@@ -325,6 +323,18 @@ def _block(page: str, pattern: str) -> str:
     return m.group(1) if m else ""
 
 
+def _arxiv_item(page: str, vurl: str, ver: str, when: datetime, seen: list, evidence: str) -> Item:
+    abstract_html = _block(page, r'<blockquote class="abstract[^"]*">(.*?)</blockquote>')
+    comment_html = _block(page, r'<td class="tablecell comments[^"]*">(.*?)</td>')
+    links = list(dict.fromkeys(
+        _URL_RE.findall(_html.unescape(abstract_html + " " + comment_html))))
+    return Item("arxiv.version", "arxiv", "arxiv_version", evidence, when, vurl, {
+        "version": ver, "submitted_at": _iso(when),
+        "versions": [{"version": v, "submitted_at": _iso(d)} for v, d in sorted(seen, key=lambda x: x[1])],
+        "title": _strip(_block(page, r'<h1 class="title[^"]*">(.*?)</h1>')),
+        "abstract": _strip(abstract_html), "comment": _strip(comment_html), "links": links})
+
+
 def historical_arxiv(client: httpx.Client, arxiv_id: str, as_of: datetime):
     base = f"https://arxiv.org/abs/{arxiv_id}"
     r = request(client, "GET", base)
@@ -339,15 +349,7 @@ def historical_arxiv(client: httpx.Client, arxiv_id: str, as_of: datetime):
     vurl = f"{base}{ver}"
     page = request(client, "GET", vurl)
     page.raise_for_status()
-    abstract_html = _block(page.text, r'<blockquote class="abstract[^"]*">(.*?)</blockquote>')
-    comment_html = _block(page.text, r'<td class="tablecell comments[^"]*">(.*?)</td>')
-    links = list(dict.fromkeys(
-        _URL_RE.findall(_html.unescape(abstract_html + " " + comment_html))))
-    item = Item("arxiv.version", "arxiv", "arxiv_version", "server", when, vurl, {
-        "version": ver, "submitted_at": _iso(when),
-        "versions": [{"version": v, "submitted_at": _iso(d)} for v, d in sorted(seen, key=lambda x: x[1])],
-        "title": _strip(_block(page.text, r'<h1 class="title[^"]*">(.*?)</h1>')),
-        "abstract": _strip(abstract_html), "comment": _strip(comment_html), "links": links})
+    item = _arxiv_item(page.text, vurl, ver, when, seen, "server")
     return [item], notes
 
 
@@ -390,40 +392,104 @@ def probe_link(client: httpx.Client, url: str) -> Probe:
                      int(total) if total.isdigit() else None, str(r.url))
 
 
-_DL_HOSTS = ("drive.google.com", "docs.google.com", "dropbox.com", "onedrive.live.com", "1drv.ms",
-             "sharepoint.com")
+_SOFT_HOSTS = ("drive.google.com", "docs.google.com", "drive.usercontent.google.com", "huggingface.co")
+_DL_HOSTS = _SOFT_HOSTS[:3] + ("dropbox.com", "onedrive.live.com", "1drv.ms", "sharepoint.com")
 _DL_EXT = (".zip", ".pt", ".safetensors", ".ckpt")
+_DRIVE_ID = re.compile(r"/file/d/([\w-]+)|[?&]id=([\w-]+)")
+
+
+def _host_in(url: str, hosts) -> bool:
+    host = urlparse(url).hostname or ""
+    return any(host == h or host.endswith("." + h) for h in hosts)
 
 
 def _is_download(url: str) -> bool:
     u = urlparse(url)
-    host = u.hostname or ""
-    return (any(host == h or host.endswith("." + h) for h in _DL_HOSTS)
-            or "onedrive" in host
-            or (host == "huggingface.co" and "/resolve/" in u.path)
+    return (_host_in(url, _DL_HOSTS) or "onedrive" in (u.hostname or "")
+            or (u.hostname == "huggingface.co" and "/resolve/" in u.path)
             or u.path.lower().endswith(_DL_EXT))
 
 
-def live_github(owner: str, repo: str, as_of: datetime, collector: GitHubCollector | None = None) -> list[Item]:
-    snap = (collector or GitHubCollector()).fetch(
-        Source(0, 0, "github", f"https://github.com/{owner}/{repo}", {"owner": owner, "repo": repo}), None)
-    d = snap.data
-    web = d["url"]
+def _probe_url(url: str) -> str:
+    """Drive 공유 링크는 HTML 뷰어 페이지다 → 직접 다운로드 주소로 바꿔 조회한다."""
+    if _host_in(url, ("drive.google.com", "docs.google.com")):
+        m = _DRIVE_ID.search(url)
+        if m:
+            return f"https://drive.usercontent.google.com/download?id={m.group(1) or m.group(2)}&export=download"
+    return url
+
+
+def live_github(owner: str, repo: str, as_of: datetime, client: httpx.Client | None = None) -> list[Item]:
+    client = client or make_client()
+    base = f"{GH_API}/repos/{owner}/{repo}"
+    web = f"https://github.com/{owner}/{repo}"
 
     def item(id, kind, url, data):
         return Item(id, "github", kind, "observed", as_of, url, data)
 
-    if not d.get("exists"):
+    r = _gh(client, base)
+    if r.status_code == 404:
         return [item("github.repo", "repo", web, {"status": "absent"})]
-    items = [item("github.repo", "repo", web, {"status": "public"})]
-    for i, r in enumerate(d.get("releases", [])):
-        items.append(item(f"github.releases[{i}]", "release", r["url"],
-                          {"tag": r["tag"], "name": r["name"], "published_at": r["published_at"]}))
-    if d.get("tree"):
-        items.append(item("github.tree", "tree", web, {"paths": d["tree"], "truncated": d.get("tree_truncated", False)}))
-    if d.get("readme"):
-        items.append(item("github.readme", "readme", web, {"text": d["readme"]}))
+    r.raise_for_status()
+    meta = r.json()
+    items = [item("github.repo", "repo", web, {"status": "public", "created_at": meta.get("created_at"),
+                                               "default_branch": meta.get("default_branch")})]
+    # ponytail: 릴리스 첫 100개, 태그 첫 100개만. 더 필요하면 페이지 순회
+    rels = _gh(client, f"{base}/releases", params={"per_page": 100})
+    for i, rel in enumerate(rels.json() if rels.status_code == 200 else []):
+        if rel.get("draft"):
+            continue
+        rid = f"github.releases[{i}]"
+        items.append(item(rid, "release", rel["html_url"], {
+            "tag": rel["tag_name"], "name": rel.get("name"), "published_at": rel.get("published_at")}))
+        for j, a in enumerate(rel.get("assets", [])):
+            items.append(item(f"{rid}.assets[{j}]", "asset", a["browser_download_url"], {
+                "name": a["name"], "size": a.get("size"), "created_at": a.get("created_at"),
+                "release_published_at": rel.get("published_at")}))
+    tags = _gh(client, f"{base}/tags", params={"per_page": 100})
+    if tags.status_code == 200 and tags.json():
+        items.append(item("github.tags", "tags", f"{web}/tags", {"names": [t["name"] for t in tags.json()]}))
+    branch = meta.get("default_branch") or "main"
+    t = _gh(client, f"{base}/git/trees/{quote(branch)}", params={"recursive": 1})
+    if t.status_code == 200:
+        j = t.json()
+        items.append(item("github.tree", "tree", f"{web}/tree/{branch}", {
+            "paths": [e["path"] for e in j["tree"] if e["type"] == "blob"], "truncated": bool(j.get("truncated"))}))
+    rd = _gh(client, f"{base}/readme", RAW_ACCEPT)
+    if rd.status_code == 200:
+        items.append(item("github.readme", "readme", web, {"text": rd.text}))
+    cs = _gh(client, f"{base}/commits", params={"per_page": 30})
+    for i, c in enumerate(cs.json() if cs.status_code == 200 else []):
+        items.append(item(f"github.commits[{i}]", "commit", c.get("html_url") or f"{web}/commit/{c['sha']}", {
+            "sha": c["sha"], "message": c["commit"]["message"], "date": c["commit"]["author"]["date"]}))
     return items
+
+
+def live_hf(repo_id: str, as_of: datetime, api: HfApi | None = None) -> list[Item]:
+    api = api or HfApi()
+    prefix, kind = next(((p, k) for p, k in (("datasets/", "dataset"), ("spaces/", "space"))
+                         if repo_id.startswith(p)), ("", "model"))
+    url = f"https://huggingface.co/{repo_id}"
+    try:
+        info = api.repo_info(repo_id[len(prefix):], repo_type=kind)
+    except RepositoryNotFoundError:
+        return [Item("hf.repo", "hf", "repo", "observed", as_of, url, {"status": "absent", "repo_type": kind})]
+    items = [Item("hf.repo", "hf", "repo", "observed", as_of, url,
+                  {"status": "public", "repo_type": kind, "gated": bool(getattr(info, "gated", False)),
+                   "created_at": _iso(getattr(info, "created_at", None))})]
+    items.append(Item("hf.files", "hf", "hf_files", "observed", as_of, url,
+                      {"revision": info.sha, "files": list(api.list_repo_files(repo_id[len(prefix):], repo_type=kind))}))
+    return items
+
+
+def live_arxiv(client: httpx.Client, arxiv_id: str, as_of: datetime) -> list[Item]:
+    """현재 /abs/{id} (최신 버전)."""
+    base = f"https://arxiv.org/abs/{arxiv_id}"
+    r = request(client, "GET", base)
+    r.raise_for_status()
+    versions = [(v, parse_ts(parsedate_to_datetime(d))) for v, d in _VERSION_RE.findall(r.text)]
+    ver, when = max(versions, key=lambda x: x[1]) if versions else ("v1", as_of)
+    return [replace(_arxiv_item(r.text, f"{base}{ver}", ver, when, versions, "observed"), available_since=as_of)]
 
 
 def live_page(client: httpx.Client, url: str, as_of: datetime) -> list[Item]:
@@ -434,12 +500,22 @@ def live_page(client: httpx.Client, url: str, as_of: datetime) -> list[Item]:
                                if h.startswith(("http://", "https://", "/"))))
     items = [Item("page.text", "page", "page_text", "observed", as_of, url, {"text": text, "links": links})]
     for i, link in enumerate([l for l in links if _is_download(l)][:MAX_LINKS]):
+        target = _probe_url(link)
         try:
-            probe = probe_link(client, link)
+            probe = probe_link(client, target)
         except httpx.HTTPError:
             probe = None  # 조회 실패는 "없음" 이 아니라 unclear
-        items.append(Item(f"page.links[{i}]", "link", "link_probe", "observed", as_of, link,
-                          {"url": link, "avail": link_available("live", as_of, probe, None)}))
+        avail = link_available("live", as_of, probe, None)
+        data = {"url": link, "avail": avail}
+        if target != link:
+            data["probed_url"] = target
+        if probe and avail == "no" and _host_in(link, _SOFT_HOSTS):
+            # Drive 큰 파일 경고 페이지(HTML), HF gated repo(401/403) 는 "없음" 의 증거가 아니다
+            if probe.status in (401, 403):
+                data["avail"], data["reason"] = "unclear", f"HTTP {probe.status} (login/gated)"
+            elif probe.content_type.lower().startswith("text/html"):
+                data["avail"], data["reason"] = "unclear", "HTML response (warning/viewer page)"
+        items.append(Item(f"page.links[{i}]", "link", "link_probe", "observed", as_of, link, data))
     return items
 
 
@@ -457,8 +533,9 @@ def _apply_caps(items: list[dict]) -> tuple[list[dict], dict]:
     trunc: dict = {}
     out, n_commit = [], 0
     for it in items:
-        it = {**it, "data": dict(it["data"])}
+        it = {**it, "data": dict(it.get("data", {}))}
         d = it["data"]
+        it.setdefault("kind", "")
         if it["kind"] == "commit":
             n_commit += 1
             if n_commit > CAPS["commits"]:
@@ -491,9 +568,16 @@ def build_bundle(target: Target, as_of: datetime, kind: Literal["live", "histori
     urls = target.urls
     items: list[Item] = []
     notes: list = []
+    if unknown := set(urls) - {"github", "hf", "arxiv", "page"}:
+        raise ValueError(f"{target.id}: 수집기가 없는 소스 {sorted(unknown)}")
     if kind == "live":
         if urls.get("github"):
-            items += live_github(*_gh_slug(urls["github"]), as_of)
+            items += live_github(*_gh_slug(urls["github"]), as_of, client)
+        for k, rid in enumerate(urls.get("hf") or []):
+            its = live_hf(rid, as_of)
+            items += [replace(i, id=f"hf{k + 1}." + i.id[3:]) for i in its] if k else its
+        if urls.get("arxiv"):
+            items += live_arxiv(client, urls["arxiv"], as_of)
         if urls.get("page"):
             items += live_page(client, urls["page"], as_of)
     else:

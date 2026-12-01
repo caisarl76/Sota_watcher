@@ -2,6 +2,21 @@ from research.bundle_diff import bundle_diff
 from research.view import draft_labels, render
 
 
+def asset(i, name, size=1, created="t", rel=0, **_):
+    return {"id": f"github.releases[{rel}].assets[{i}]", "kind": "asset", "evidence_type": "server",
+            "available_since": None, "data": {"name": name, "size": size, "created_at": created}}
+
+
+def release(i, tag, published="p"):
+    return {"id": f"github.releases[{i}]", "kind": "release", "evidence_type": "server",
+            "available_since": None, "data": {"tag": tag, "published_at": published}}
+
+
+def hf_item(url, files, rev):
+    return {"id": "hf.files", "kind": "hf_files", "evidence_type": "server", "available_since": None,
+            "url": url, "data": {"revision": rev, "files": files}}
+
+
 def bundle_with(tree=None, assets=None, readme=None, hf=None, releases=None):
     items = []
     if tree is not None:
@@ -52,3 +67,27 @@ def test_draft_marks_need_confirmation():
 def test_render_table():
     out = render(bundle_with(assets=["m.bin"]))
     assert "github.releases[0].assets[0] | asset | server" in out and "m.bin" in out
+
+
+def test_asset_modified_when_size_or_created_changes():
+    rels = [release(0, "v1")]
+    prev = {"items": rels + [asset(0, "w.bin", 1, "t1"), asset(1, "x.bin", 1, "t1")]}
+    cur = {"items": rels + [asset(0, "w.bin", 2, "t1"), asset(1, "x.bin", 1, "t2")]}
+    d = bundle_diff(prev, cur)
+    assert d["assets"] == {"added": [], "removed": [], "modified": ["w.bin", "x.bin"]}
+
+
+def test_same_asset_name_in_different_releases_is_not_merged():
+    prev = {"items": [release(0, "v1"), asset(0, "w.bin", rel=0)]}
+    cur = {"items": [release(0, "v2"), release(1, "v1"), asset(0, "w.bin", rel=0), asset(0, "w.bin", rel=1)]}
+    d = bundle_diff(prev, cur)
+    assert d["assets"]["added"] == ["v2/w.bin"] and d["assets"]["removed"] == []
+    assert d["releases"]["added"] == ["v2"]
+
+
+def test_hf_files_keyed_by_repo_with_revision_change():
+    prev = {"items": [hf_item("https://hf/a", ["w.bin"], "r1"), {**hf_item("https://hf/b", ["w.bin"], "s1"), "id": "hf2.files"}]}
+    cur = {"items": [hf_item("https://hf/a", ["w.bin"], "r2"), {**hf_item("https://hf/b", ["w.bin", "n.bin"], "s1"), "id": "hf2.files"}]}
+    d = bundle_diff(prev, cur)
+    assert d["hf_files"]["added"] == ["https://hf/b/n.bin"] and d["hf_files"]["removed"] == []
+    assert d["hf_files"]["revision_changed"] == [{"repo": "https://hf/a", "from": "r1", "to": "r2"}]
