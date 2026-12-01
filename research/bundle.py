@@ -6,20 +6,27 @@
 from __future__ import annotations
 
 import html as _html
+import json
 import os
 import re
+from dataclasses import asdict, replace
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from urllib.parse import quote, urljoin
+from pathlib import Path
+from typing import Literal
+from urllib.parse import quote, urljoin, urlparse
 
 import httpx
 import trafilatura
 from huggingface_hub import HfApi
 from huggingface_hub.errors import RepositoryNotFoundError
 
-from release_watcher.collectors.base import CollectorError, RateLimited, request
+from release_watcher.collectors.base import CollectorError, RateLimited, make_client, request
+from release_watcher.collectors.github import GitHubCollector
+from release_watcher.models import Source
 
-from .timeline import (asset_exists_since, item_available, link_available, parse_ts, public_by,
+from .dataset import Target, sample_id
+from .timeline import (Probe, asset_exists_since, item_available, link_available, parse_ts, public_by,
                        repo_status)
 from .types import Item
 
@@ -120,12 +127,23 @@ def wayback_snapshot(client: httpx.Client, url: str, as_of: datetime) -> tuple[d
     return _wb_ts(ts), r.text
 
 
-def tag_sha_at(client: httpx.Client, owner: str, repo: str, tag: str, as_of: datetime) -> str | None:
-    """as_of 이전 Wayback 페이지에 보이는 /commit/<sha>. 현재 태그가 가리키는 SHA 는 쓰지 않는다."""
+def tag_sha_at(client: httpx.Client, owner: str, repo: str, tag: str, as_of: datetime,
+               notes: list | None = None) -> str | None:
+    """as_of 이전 Wayback 페이지에 보이는 /commit/<sha>. 현재 태그가 가리키는 SHA 는 쓰지 않는다.
+
+    Wayback 이 거부(403 등)하면 이 태그는 아카이브 증거 없음 → None, URL 은 notes 에 남긴다 (429 는 전파)."""
     pat = re.compile(rf"/{re.escape(owner)}/{re.escape(repo)}/commit/([0-9a-f]{{7,40}})", re.I)
     t = quote(tag)
     for page in (f"releases/tag/{t}", f"tree/{t}"):
-        snap = wayback_snapshot(client, f"https://github.com/{owner}/{repo}/{page}", as_of)
+        wb_url = f"https://github.com/{owner}/{repo}/{page}"
+        try:
+            snap = wayback_snapshot(client, wb_url, as_of)
+        except RateLimited:
+            raise
+        except CollectorError as e:
+            if notes is not None:
+                notes.append({"kind": "wayback_error", "url": wb_url, "error": str(e)})
+            return None
         m = pat.search(snap[1]) if snap else None
         if not m:
             continue
@@ -227,7 +245,7 @@ def historical_github(client: httpx.Client, owner: str, repo: str, as_of: dateti
     sha = None
     if public_rels:
         pub, tag, _ = max(public_rels)
-        sha = tag_sha_at(client, owner, repo, tag, as_of)
+        sha = tag_sha_at(client, owner, repo, tag, as_of, notes)
     if sha:
         t = _gh(client, f"{base}/git/trees/{sha}", params={"recursive": 1})
         if t.status_code == 200:
@@ -335,10 +353,11 @@ def historical_arxiv(client: httpx.Client, arxiv_id: str, as_of: datetime):
 
 # --- 프로젝트 페이지 ---------------------------------------------------------
 
-def historical_page(client: httpx.Client, url: str, as_of: datetime) -> list[Item]:
+def historical_page(client: httpx.Client, url: str, as_of: datetime):
     snap = wayback_snapshot(client, url, as_of)
+    notes: list[dict] = []
     if snap is None:
-        return []
+        return [], notes
     when, body = snap
     text = trafilatura.extract(body, favor_recall=True) or ""
     links = list(dict.fromkeys(
@@ -346,9 +365,164 @@ def historical_page(client: httpx.Client, url: str, as_of: datetime) -> list[Ite
         if h.startswith(("http://", "https://", "/")) or not re.match(r"[a-z]+:", h)))[:MAX_LINKS]
     items = [Item("page.text", "page", "page_text", "archive", when, url, {"text": text, "links": links})]
     for i, link in enumerate(links):
-        rows = _cdx(client, link, to=_wb_to(as_of), limit=-1, filter="statuscode:200")
+        try:
+            rows = _cdx(client, link, to=_wb_to(as_of), limit=-1, filter="statuscode:200")
+        except RateLimited:
+            raise
+        except CollectorError as e:  # R9: 이 링크만 아카이브 증거 없음
+            notes.append({"kind": "wayback_error", "url": link, "error": str(e)})
+            continue
         if rows:
             at = _wb_ts(rows[-1])
             items.append(Item(f"page.links[{i}]", "link", "link_probe", "archive", at, link,
                               {"url": link, "avail": link_available("historical", as_of, None, at)}))
+    return items, notes
+
+
+# --- 실시간 ------------------------------------------------------------------
+
+def probe_link(client: httpx.Client, url: str) -> Probe:
+    """Range 요청 한 번. 본문은 읽지 않는다 (stream 으로 헤더만)."""
+    with client.stream("GET", url, headers={"Range": "bytes=0-1023"}, follow_redirects=True) as r:
+        cr = r.headers.get("Content-Range", "")
+        total = cr.rsplit("/", 1)[-1] if "/" in cr else r.headers.get("Content-Length", "")
+        return Probe(r.status_code, r.headers.get("Content-Type", ""),
+                     int(total) if total.isdigit() else None, str(r.url))
+
+
+_DL_HOSTS = ("drive.google.com", "docs.google.com", "dropbox.com", "onedrive.live.com", "1drv.ms",
+             "sharepoint.com")
+_DL_EXT = (".zip", ".pt", ".safetensors", ".ckpt")
+
+
+def _is_download(url: str) -> bool:
+    u = urlparse(url)
+    host = u.hostname or ""
+    return (any(host == h or host.endswith("." + h) for h in _DL_HOSTS)
+            or "onedrive" in host
+            or (host == "huggingface.co" and "/resolve/" in u.path)
+            or u.path.lower().endswith(_DL_EXT))
+
+
+def live_github(owner: str, repo: str, as_of: datetime, collector: GitHubCollector | None = None) -> list[Item]:
+    snap = (collector or GitHubCollector()).fetch(
+        Source(0, 0, "github", f"https://github.com/{owner}/{repo}", {"owner": owner, "repo": repo}), None)
+    d = snap.data
+    web = d["url"]
+
+    def item(id, kind, url, data):
+        return Item(id, "github", kind, "observed", as_of, url, data)
+
+    if not d.get("exists"):
+        return [item("github.repo", "repo", web, {"status": "absent"})]
+    items = [item("github.repo", "repo", web, {"status": "public"})]
+    for i, r in enumerate(d.get("releases", [])):
+        items.append(item(f"github.releases[{i}]", "release", r["url"],
+                          {"tag": r["tag"], "name": r["name"], "published_at": r["published_at"]}))
+    if d.get("tree"):
+        items.append(item("github.tree", "tree", web, {"paths": d["tree"], "truncated": d.get("tree_truncated", False)}))
+    if d.get("readme"):
+        items.append(item("github.readme", "readme", web, {"text": d["readme"]}))
     return items
+
+
+def live_page(client: httpx.Client, url: str, as_of: datetime) -> list[Item]:
+    r = request(client, "GET", url)
+    r.raise_for_status()
+    text = trafilatura.extract(r.text, favor_recall=True) or ""
+    links = list(dict.fromkeys(urljoin(url, h) for h in re.findall(r'href=["\']([^"\']+)["\']', r.text)
+                               if h.startswith(("http://", "https://", "/"))))
+    items = [Item("page.text", "page", "page_text", "observed", as_of, url, {"text": text, "links": links})]
+    for i, link in enumerate([l for l in links if _is_download(l)][:MAX_LINKS]):
+        try:
+            probe = probe_link(client, link)
+        except httpx.HTTPError:
+            probe = None  # 조회 실패는 "없음" 이 아니라 unclear
+        items.append(Item(f"page.links[{i}]", "link", "link_probe", "observed", as_of, link,
+                          {"url": link, "avail": link_available("live", as_of, probe, None)}))
+    return items
+
+
+# --- 묶음 조립 ---------------------------------------------------------------
+
+CAPS = {"tree": 300, "commits": 30, "links": 50, "readme": 8192, "page_text": 8192}
+
+
+def _clip_text(s: str, n: int) -> str:
+    return s.encode()[:n].decode(errors="ignore")
+
+
+def _apply_caps(items: list[dict]) -> tuple[list[dict], dict]:
+    """직렬화된 항목에 크기 상한을 적용한다. 반환: (잘린 항목, {이름: 원래 개수/바이트})."""
+    trunc: dict = {}
+    out, n_commit = [], 0
+    for it in items:
+        it = {**it, "data": dict(it["data"])}
+        d = it["data"]
+        if it["kind"] == "commit":
+            n_commit += 1
+            if n_commit > CAPS["commits"]:
+                trunc["commits"] = n_commit
+                continue
+        if it["kind"] == "tree" and len(d["paths"]) > CAPS["tree"]:
+            trunc["tree"] = len(d["paths"])
+            d["paths"] = d["paths"][:CAPS["tree"]]
+        for kind, key, cap_key in (("readme", "text", "readme"), ("page_text", "text", "page_text")):
+            if it["kind"] == kind and len(d[key].encode()) > CAPS[cap_key]:
+                trunc[cap_key] = len(d[key].encode())
+                d[key] = _clip_text(d[key], CAPS[cap_key])
+        if it["kind"] == "page_text" and len(d.get("links", [])) > CAPS["links"]:
+            trunc["links"] = len(d["links"])
+            d["links"] = d["links"][:CAPS["links"]]
+        out.append(it)
+    if "commits" in trunc:
+        trunc["commits"] = n_commit
+    return out, trunc
+
+
+def _gh_slug(url: str) -> tuple[str, str]:
+    owner, repo = urlparse(url).path.strip("/").split("/")[:2]
+    return owner, repo
+
+
+def build_bundle(target: Target, as_of: datetime, kind: Literal["live", "historical"], *,
+                 out_dir: Path = Path("research/dataset/bundles"), client: httpx.Client | None = None) -> dict:
+    client = client or make_client()
+    urls = target.urls
+    items: list[Item] = []
+    notes: list = []
+    if kind == "live":
+        if urls.get("github"):
+            items += live_github(*_gh_slug(urls["github"]), as_of)
+        if urls.get("page"):
+            items += live_page(client, urls["page"], as_of)
+    else:
+        parts = []
+        if urls.get("github"):
+            parts.append(historical_github(client, *_gh_slug(urls["github"]), as_of))
+        for k, rid in enumerate(urls.get("hf") or []):
+            its, ns = historical_hf(client, rid, as_of)
+            # 여러 HF repo 의 id 충돌 방지 (첫 repo 는 "hf.")
+            parts.append(([replace(i, id=f"hf{k + 1}." + i.id[3:]) for i in its] if k else its, ns))
+        if urls.get("arxiv"):
+            parts.append(historical_arxiv(client, urls["arxiv"], as_of))
+        if urls.get("page"):
+            parts.append(historical_page(client, urls["page"], as_of))
+        for its, ns in parts:
+            items += its
+            notes += ns
+
+    sid = sample_id(target.id, as_of)
+    ser = json.loads(json.dumps([asdict(i) for i in items], default=lambda d: d.isoformat()))
+    if kind == "historical" and (bad := future_timestamps(ser, as_of)):
+        raise ValueError(f"{sid}: 모델 입력에 as_of 이후 시각: {bad[:3]}")
+    base = {"sample_id": sid, "target_id": target.id, "as_of": as_of.isoformat(), "form": "original"}
+    full = {**base, "items": ser, "truncated": {}}
+    capped, trunc = _apply_caps(ser)
+    bundle = {**base, "items": capped, "truncated": trunc}
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / f"{sid}.full.json").write_text(json.dumps(full, ensure_ascii=False, indent=1))
+    (out_dir / f"{sid}.original.json").write_text(json.dumps(bundle, ensure_ascii=False, indent=1))
+    if kind == "historical":
+        (out_dir / f"{sid}.notes.json").write_text(json.dumps(notes, ensure_ascii=False, indent=1))
+    return bundle

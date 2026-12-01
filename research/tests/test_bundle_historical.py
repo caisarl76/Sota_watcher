@@ -9,7 +9,7 @@ import pytest
 
 from release_watcher.collectors.base import CollectorError, RateLimited, make_client
 from research.bundle import (future_timestamps, gh_repo_times, historical_arxiv, historical_github, historical_page,
-                             historical_hf, wayback_snapshot)
+                             historical_hf, tag_sha_at, wayback_snapshot)
 from research.timeline import parse_ts
 
 CDX = "https://web.archive.org/cdx/search/cdx"
@@ -221,7 +221,7 @@ def test_page_links_probe_only_when_archived(http):
             '</p><a href="https://drive.example/f1">w</a><a href="https://drive.example/f2">x</a></article></body></html>')
     wayback(http, {"https://p.example/": ["20260210000000"], "https://drive.example/f1": ["20260211000000"]},
             {("https://p.example/", "20260210000000"): html})
-    items = historical_page(make_client(), "https://p.example/", as_of)
+    items, _ = historical_page(make_client(), "https://p.example/", as_of)
     assert [i.kind for i in items] == ["page_text", "link_probe"]
     assert items[1].data == {"url": "https://drive.example/f1", "avail": "yes"}
     assert future_timestamps([asdict(i) for i in items], as_of) == []
@@ -282,7 +282,7 @@ def test_page_link_captured_only_after_as_of_is_not_probed(http):
             '</p><a href="https://drive.example/late">w</a></article></body></html>')
     wayback(http, {"https://p.example/": ["20260210000000"], "https://drive.example/late": ["20260410000000"]},
             {("https://p.example/", "20260210000000"): html})
-    items = historical_page(make_client(), "https://p.example/", as_of)
+    items, _ = historical_page(make_client(), "https://p.example/", as_of)
     assert [i.kind for i in items] == ["page_text"]
 
 
@@ -293,3 +293,27 @@ def test_hf_dataset_prefix(http):
     items, _ = historical_hf(make_client(), "datasets/o/d", parse_ts("2026-03-01T00:00:00Z"), api=api)
     assert next(i for i in items if i.kind == "hf_files").data["files"] == ["data.parquet"]
     assert set(api.seen) == {("o/d", "dataset")}
+
+
+def test_wayback_403_skips_link_and_tag_but_429_raises(http):
+    as_of = parse_ts("2026-03-01T00:00:00Z")
+    html = ('<html><body><article><p>' + "Weights are on Drive now. " * 30 +
+            '</p><a href="https://drive.example/f1">w</a></article></body></html>')
+    wayback(http, {"https://p.example/": ["20260210000000"]}, {("https://p.example/", "20260210000000"): html})
+    inner = http.routes[0]  # 페이지용 CDX 모의를 403 으로 덮되 페이지 URL 만 통과
+    real = inner._side_effect
+
+    def cdx(request):
+        return httpx.Response(403) if "drive.example" in request.url.params["url"] else real(request)
+
+    inner.mock(side_effect=cdx)
+    items, notes = historical_page(make_client(), "https://p.example/", as_of)
+    assert [i.kind for i in items] == ["page_text"]
+    assert any("drive.example/f1" in json.dumps(n) for n in notes)
+    # tag_sha_at: 403 → None, 노트 기록
+    http.get(CDX).mock(return_value=httpx.Response(403))
+    n2: list = []
+    assert tag_sha_at(make_client(), "o", "r", "v1", as_of, notes=n2) is None and n2
+    http.get(CDX).mock(return_value=httpx.Response(429))
+    with pytest.raises(RateLimited):
+        tag_sha_at(make_client(), "o", "r", "v1", as_of, notes=[])
