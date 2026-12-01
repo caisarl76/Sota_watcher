@@ -145,3 +145,43 @@ def teach_cmd(condition: str, run_id: str = typer.Option(..., "--run-id"),
 
 def _listing(files: dict) -> str:
     return "## 작업 디렉터리 파일\n" + "\n".join(f"- `{n}`" for n in sorted(files)) + "\n- `schema.json`"
+
+
+@app.command("gaps")
+def gaps_cmd(run_id: str = typer.Option(..., "--run-id"), targets: Path = TARGETS):
+    """같은 모델·샘플의 open/bundle 궤적 불일치를 분류하고 collector_gaps.md 를 쓴다."""
+    import json
+    from datetime import datetime
+
+    from release_watcher.collectors.base import make_client
+
+    from . import gaps, traces
+    from .sandbox import conditions
+    from .timeline import parse_ts
+
+    runs = Path("research/runs") / run_id
+    cond = conditions()
+    rows = []
+    since = gaps.make_evidence_since(make_client())
+    for od in sorted(runs.glob("*.original")):
+        sid = od.name.rsplit(".", 1)[0]
+        for op in od.glob("T-open-*.jsonl"):
+            ot = traces.normalize(op, op.stem.split(".")[0])
+            model = cond[ot.condition]["cli"]
+            for bp in runs.glob(f"{sid}.*/T-bundle-*.jsonl"):
+                bt = traces.normalize(bp, bp.stem.split(".")[0])
+                if cond[bt.condition]["cli"] != model:
+                    continue
+                bf = BUNDLES / f"{sid}.full.json"  # 익명화 전 묶음: open 궤적의 URL 은 실제 URL 이다
+                b = json.loads(bf.read_text(encoding="utf-8"))
+                rows += gaps.classify(ot, bt, b, parse_ts(b["as_of"]), since)
+    typer.echo(str(gaps.write_report(rows)))
+    typer.echo(f"{len(rows)} disagreements")
+
+
+@app.command("compile")
+def compile_cmd(run_id: str = typer.Option(..., "--run-id")):
+    """build 셋 궤적으로 SKILL.md 초안을 컴파일한다 (유료). 검사 실패 시 종료 코드 1."""
+    from . import compile_skill
+
+    typer.echo(str(compile_skill.run(run_id)))

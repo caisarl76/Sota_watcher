@@ -21,3 +21,8 @@ T-bundle-G:
   model: gpt-6.2-astra
   inputs: bundle
   argv: [codex, exec, --json, -m, gpt-6.2-astra, --skip-git-repo-check, -C, "{workdir}", --output-schema, "{schema_path}", -s, read-only, -c, model_reasoning_summary=detailed, -c, tools.web_search=false]
+C-compile:
+  cli: claude
+  model: claude-fable-5-2
+  inputs: compile
+  argv: [claude, -p, --model, claude-fable-5-2, --output-format, stream-json, --verbose, --json-schema, "{schema}", --tools, "Read", --max-budget-usd, "5"]
