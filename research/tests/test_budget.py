@@ -49,4 +49,5 @@ def test_resume_keeps_first_attempts_first(tmp_path):
         run_ordered(["a", "b", "c", "d"], call1, tmp_path / "s.jsonl")
     seen.clear()
     run_ordered(["a", "b", "c", "d"], lambda j: (seen.append(j), j)[1], tmp_path / "s.jsonl")
-    assert "b" not in seen and seen.index("d") < seen.index("a")   # 남은 첫 시도(c, d)가 재시도(a)보다 먼저
+    assert "b" not in seen and seen.index("d") < seen.index("a")
+    assert seen.index("c") < seen.index("a")   # 남은 첫 시도(c, d)가 재시도(a)보다 먼저

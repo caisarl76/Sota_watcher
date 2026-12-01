@@ -67,19 +67,18 @@ class Budget:
 
 def run_ordered(jobs: list[str], call: Callable[[str], T | None], state_path: Path,
                 seed: int = 0, max_retries: int = 2) -> dict[str, T | None]:
-    """시도는 호출 전에 ok=false 로 먼저 기록한다. 호출 도중 죽어도 성공으로 세지 않고,
-    유료 호출이었을 수 있으니 시도 1회로 센다. BudgetExceeded 는 호출이 안 나간 것이므로
-    ok=null 줄로 시도를 취소한다. 이전 실행에서 성공한 job 은 호출하지 않고 결과에서 뺀다
-    (값은 호출자가 파일로 저장)."""
+    """시도는 call 이 돌아온 뒤에만 기록한다(ok true/false). 호출 도중 죽으면 기록이 없어
+    그 job 은 첫 시도로 남고 재시도 칸도 쓰지 않는다. 돈은 Budget 장부의 미정산 예약이
+    예약액으로 이미 센다. BudgetExceeded 는 시도로 기록하지 않고 전체를 멈춘다.
+    이전 실행에서 성공한 job 은 호출하지 않고 반환 dict 에도 넣지 않는다
+    (호출자가 자기 파일에서 읽는다)."""
     attempts = {j: 0 for j in jobs}
     done: set[str] = set()
     for r in _read_jsonl(state_path):
         j = r["job"]
         if j not in attempts:
             continue
-        if r["ok"] is None:
-            attempts[j] -= 1
-        elif r["ok"]:
+        if r["ok"]:
             done.add(j)
         else:
             attempts[j] += 1
@@ -87,18 +86,15 @@ def run_ordered(jobs: list[str], call: Callable[[str], T | None], state_path: Pa
 
     def attempt(j: str) -> bool:
         """False 면 예산 초과로 전체 중단."""
-        attempts[j] += 1
-        _append(state_path, {"job": j, "attempt": attempts[j], "ok": False})
         try:
             res = call(j)
         except BudgetExceeded:
-            attempts[j] -= 1
-            _append(state_path, {"job": j, "attempt": attempts[j] + 1, "ok": None})
             return False
+        attempts[j] += 1
         if res is not None:
             out[j] = res
             done.add(j)
-            _append(state_path, {"job": j, "attempt": attempts[j], "ok": True})
+        _append(state_path, {"job": j, "attempt": attempts[j], "ok": res is not None})
         return True
 
     for j in jobs:
