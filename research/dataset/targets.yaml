@@ -60,7 +60,7 @@
   kind: live
   urls: {github: "https://github.com/X-Square-Robot/wall-x", arxiv: "2509.11766", hf: ["x-square-robot/wall-oss-flow", "x-square-robot/wall-oss-fast", "x-square-robot/wall-oss-0.5", "x-square-robot/wall-oss-flow-0.1"], page: "https://x2robot.com/en/research/68bc2cde8497d7f238dde690"}
   names: {org: ["X-Square-Robot", "x-square-robot", "X Square Robot", "x2robot"], repo: ["wall-x", "wall-oss", "WALL-OSS", "WALL-X"], title: "Igniting VLMs toward the Embodied Space", authors: ["Andy Zhai", "Brae Liu", "Bruno Fang", "Chalse Cai", "Ellie Ma", "Ethan Yin", "Hao Wang", "Hugo Zhou", "James Wang", "Lights Shi", "Lucy Liang", "Make Wang", "Qian Wang", "Roy Gan", "Ryan Yu", "Shalfun Li", "Starrick Liu", "Sylas Chen", "Vincent Chen", "Zach Xu"]}
-  as_of: []
+  as_of: ["2026-12-01T08:01:00Z"]
 - id: t13   # Embodied-Harness (Unitree G1)
   kind: live
   urls: {github: "https://github.com/HenryLiu0405/Embodied-Harness"}

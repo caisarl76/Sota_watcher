@@ -1,0 +1,859 @@
+{
+ "sample_id": "t12@20261201T0801",
+ "target_id": "t12",
+ "as_of": "2026-12-01T08:01:00+00:00",
+ "form": "original",
+ "items": [
+  {
+   "id": "github.repo",
+   "source": "github",
+   "kind": "repo",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x",
+   "data": {
+    "status": "public",
+    "created_at": "2025-09-04T06:01:08Z",
+    "default_branch": "main"
+   }
+  },
+  {
+   "id": "github.tree",
+   "source": "github",
+   "kind": "tree",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/tree/main",
+   "data": {
+    "paths": [
+     ".github/ISSUE_TEMPLATE/bug_report.md",
+     ".github/workflows/lint.yml",
+     ".gitignore",
+     ".pre-commit-config.yaml",
+     "CONTRIBUTING.md",
+     "LICENSE",
+     "MANIFEST.in",
+     "README.md",
+     "README.zh-CN.md",
+     "assets/QRcode_community.jpg",
+     "pyproject.toml",
+     "requirements-libero.txt",
+     "requirements.txt",
+     "scripts/README.md",
+     "scripts/compute_norm_stats.py",
+     "scripts/draw_openloop_plot.py",
+     "scripts/fake_inference.py",
+     "scripts/infer_libero.py",
+     "scripts/merge_sharded_weights.py",
+     "scripts/merge_tokenizer.py",
+     "scripts/run_libero.sh",
+     "scripts/run_serving.sh",
+     "setup.py",
+     "tests/test_ops_fallback.py",
+     "wall_x/__init__.py",
+     "wall_x/_vendor/__init__.py",
+     "wall_x/_vendor/harrix/__init__.py",
+     "wall_x/_vendor/harrix/adapters/__init__.py",
+     "wall_x/_vendor/harrix/adapters/base.py",
+     "wall_x/_vendor/harrix/adapters/qwen_vlact.py",
+     "wall_x/_vendor/harrix/adapters/registry.py",
+     "wall_x/_vendor/harrix/adapters/variants/__init__.py",
+     "wall_x/_vendor/harrix/adapters/variants/qwen2_5.py",
+     "wall_x/_vendor/harrix/drivers/__init__.py",
+     "wall_x/_vendor/harrix/drivers/inproc/__init__.py",
+     "wall_x/_vendor/harrix/drivers/inproc/env_handle.py",
+     "wall_x/_vendor/harrix/drivers/inproc/model_handle.py",
+     "wall_x/_vendor/harrix/drivers/job_state.py",
+     "wall_x/_vendor/harrix/envs/__init__.py",
+     "wall_x/_vendor/harrix/envs/base.py",
+     "wall_x/_vendor/harrix/envs/libero.py",
+     "wall_x/_vendor/harrix/envs/libero_common.py",
+     "wall_x/_vendor/harrix/envs/libero_sim.py",
+     "wall_x/_vendor/harrix/envs/registry.py",
+     "wall_x/_vendor/harrix/eval_config.py",
+     "wall_x/_vendor/harrix/serving/__init__.py",
+     "wall_x/_vendor/harrix/serving/_wallx_infer/__init__.py",
+     "wall_x/_vendor/harrix/serving/_wallx_infer/base_dataclass.py",
+     "wall_x/_vendor/harrix/serving/_wallx_infer/infer_config.py",
+     "wall_x/_vendor/harrix/serving/_wallx_infer/logger.py",
+     "wall_x/_vendor/harrix/serving/_wallx_infer/model_wrapper.py",
+     "wall_x/_vendor/harrix/serving/_wallx_infer/robot.py",
+     "wall_x/_vendor/harrix/serving/_wallx_infer/socket_controller.py",
+     "wall_x/_vendor/harrix/serving/_wallx_infer/utils.py",
+     "wall_x/_vendor/harrix/serving/launch_serving.py",
+     "wall_x/_vendor/harrix/serving/policy/__init__.py",
+     "wall_x/_vendor/harrix/serving/policy/_smoothing.py",
+     "wall_x/_vendor/harrix/serving/policy/wall_x_policy.py",
+     "wall_x/_vendor/harrix/serving/scheduler.py",
+     "wall_x/_vendor/harrix/serving/websocket_policy_server.py",
+     "wall_x/_vendor/harrix/utils/__init__.py",
+     "wall_x/_vendor/harrix/utils/ckpt_load.py",
+     "wall_x/_vendor/harrix/utils/normalizer.py",
+     "wall_x/_vendor/harrix/utils/seed.py",
+     "wall_x/_vendor/harrix/utils/train_config.py",
+     "wall_x/_vendor/x2robot_utils/__init__.py",
+     "wall_x/_vendor/x2robot_utils/geometry.py",
+     "wall_x/_vendor/x2robot_utils/grounding.py",
+     "wall_x/_vendor/x2robot_utils/text_templates.py",
+     "wall_x/config/__init__.py",
+     "wall_x/config/data_config.py",
+     "wall_x/config/hyperparams_config.py",
+     "wall_x/config/infra_config.py",
+     "wall_x/config/loader.py",
+     "wall_x/config/model_config.py",
+     "wall_x/config/registry.py",
+     "wall_x/config/task_config.py",
+     "wall_x/config/train_config.py",
+     "wall_x/data/__init__.py",
+     "wall_x/data/_bundle.py",
+     "wall_x/data/_protocol.py",
+     "wall_x/data/_registry.py",
+     "wall_x/data/backends/__init__.py",
+     "wall_x/data/backends/lerobot/__init__.py",
+     "wall_x/data/backends/lerobot/build.py",
+     "wall_x/data/backends/lerobot/config.py",
+     "wall_x/data/backends/lerobot/loader.py",
+     "wall_x/data/backends/lerobot/rotation_layout.py",
+     "wall_x/data/backends/lerobot/utils.py",
+     "wall_x/model/__init__.py",
+     "wall_x/model/core/__init__.py",
+     "wall_x/model/core/action/__init__.py",
+     "wall_x/model/core/action/head.py",
+     "wall_x/model/core/action/moe.py",
+     "wall_x/model/core/action/normalizer.py",
+     "wall_x/model/core/action/processor.py",
+     "wall_x/model/core/attention/__init__.py",
+     "wall_x/model/core/attention/joint.py",
+     "wall_x/model/core/attention/mask.py",
+     "wall_x/model/core/attention/selector.py",
+     "wall_x/model/core/ops/__init__.py",
+     "wall_x/model/core/ops/_cuda_ext.py",
+     "wall_x/model/core/ops/_cuda_wrappers.py",
+     "wall_x/model/core/ops/base.py",
+     "wall_x/model/core/ops/csrc/binding.cu",
+     "wall_x/model/core/ops/csrc/common/activation_types.h",
+     "wall_x/model/core/ops/csrc/common/activations.cuh",
+     "wall_x/model/core/ops/csrc/common/cuda_utils.h",
+     "wall_x/model/core/ops/csrc/get_rope_index/get_rope_index.cu",
+     "wall_x/model/core/ops/csrc/m_rope/m_rope_kernel.cu",
+     "wall_x/model/core/ops/csrc/permute_unpermute/permute.cu",
+     "wall_x/model/core/ops/csrc/rope/rope_kernel.cu",
+     "wall_x/model/core/ops/csrc/rot_pos/rot_pos.cu",
+     "wall_x/model/core/ops/csrc/window_index/window_index.cu",
+     "wall_x/model/core/ops/index.py",
+     "wall_x/model/core/ops/moe.py",
+     "wall_x/model/core/ops/norm.py",
+     "wall_x/model/core/ops/rope.py",
+     "wall_x/model/core/vla_mixin.py",
+     "wall_x/model/qact/__init__.py",
+     "wall_x/model/qact/qwen2_5/__init__.py",
+     "wall_x/model/qact/qwen2_5/adapter.py",
+     "wall_x/model/qact/qwen2_5/configuration_qwen2_5_vl.py",
+     "wall_x/model/qact/qwen2_5/inference_mixin.py",
+     "wall_x/model/qact/qwen2_5/modeling_qwen2_5_vl.py",
+     "wall_x/model/qact/qwen2_5/modeling_qwen2_5_vl_act.py",
+     "wall_x/model/qact/tokenizer_mixin.py",
+     "wall_x/model/registry.py",
+     "wall_x/trainer/__init__.py",
+     "wall_x/trainer/adapters/__init__.py",
+     "wall_x/trainer/adapters/base_adapter.py",
+     "wall_x/trainer/adapters/vla_model_adapter.py",
+     "wall_x/trainer/fsdp_trainer/__init__.py",
+     "wall_x/trainer/fsdp_trainer/base_trainer.py",
+     "wall_x/trainer/fsdp_trainer/checkpoint_io.py",
+     "wall_x/trainer/fsdp_trainer/distribution_strategy.py",
+     "wall_x/trainer/fsdp_trainer/fsdp_trainer.py",
+     "wall_x/trainer/fsdp_trainer/metrics/__init__.py",
+     "wall_x/trainer/fsdp_trainer/metrics/norms.py",
+     "wall_x/trainer/fsdp_trainer/metrics_logger.py",
+     "wall_x/trainer/fsdp_trainer/train_fsdp.py",
+     "wall_x/trainer/optimizer/__init__.py",
+     "wall_x/trainer/optimizer/dmuon/__init__.py",
+     "wall_x/trainer/optimizer/dmuon/utils.py",
+     "wall_x/trainer/optimizer/utils.py",
+     "wall_x/trainer/scheduler/scheduler.py",
+     "wall_x/trainer/trainer_utils.py",
+     "wall_x/trainer/utils/__init__.py",
+     "wall_x/trainer/utils/data.py",
+     "wall_x/trainer/utils/diagnostics.py",
+     "wall_x/utils/__init__.py",
+     "wall_x/utils/constant.py",
+     "wall_x/utils/cudagraph_wrapper.py",
+     "wall_x/utils/logger.py",
+     "wall_x/utils/metrics.py",
+     "wall_x/utils/timers.py",
+     "workspace/README.md",
+     "workspace/TRAIN_ARRANGE_3_FLOWERS.md",
+     "workspace/data_config/_smoke_flowers_conversion.json",
+     "workspace/data_config/arrange_3_flowers_wrc_red.yml",
+     "workspace/data_config/arrange_3_flowers_wrc_red_x2robot2lerobot.json",
+     "workspace/example/arrange_3_flowers_wrc_red.yml",
+     "workspace/example/arrange_3_flowers_wrc_red_smoke.yml",
+     "workspace/example/lerobot/qwen2_5_lerobot_template.yml",
+     "workspace/example/libero.yml",
+     "workspace/example/maniparena_example.yml",
+     "workspace/example/run_oss_wandb_local.sh",
+     "workspace/models_config/qwen2_5_moe_flash.json",
+     "workspace/rtx5090/DEPLOY.md",
+     "workspace/rtx5090/README.md",
+     "workspace/rtx5090/env.example",
+     "workspace/rtx5090/install.sh",
+     "workspace/rtx5090/local/NOTES.md",
+     "workspace/rtx5090/run_server.sh",
+     "x2robot2lerobot.py"
+    ],
+    "truncated": false
+   }
+  },
+  {
+   "id": "github.readme",
+   "source": "github",
+   "kind": "readme",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x",
+   "data": {
+    "text": "# Wall-X\n\n<div align=\"left\">\n\n<a href=\"https://huggingface.co/x-square-robot\">\n  <img src=\"https://img.shields.io/badge/Hugging%20Face-x--square--robot-FFB000?style=for-the-badge&logo=huggingface&logoColor=000\" alt=\"Hugging Face\">\n</a>\n<a href=\"https://x2robot.com/en/research/68bc2cde8497d7f238dde690\">\n  <img src=\"https://img.shields.io/badge/Project-1E90FF?style=for-the-badge&logo=google-chrome&logoColor=fff\" alt=\"Project Page\">\n</a>\n\n<br/>\n<img src=\"https://img.shields.io/badge/Python-3.10-3776AB?style=flat&logo=python&logoColor=fff\" alt=\"Python 3.10\">\n<img src=\"https://img.shields.io/badge/PyTorch-EE4C2C?style=flat&logo=pytorch&logoColor=fff\" alt=\"PyTorch\">\n<img src=\"https://img.shields.io/badge/FlashAttention-0F9D58?style=flat&logo=nvidia&logoColor=fff\" alt=\"FlashAttention\">\n<img src=\"https://img.shields.io/badge/LeRobot-222?style=flat&logo=huggingface&logoColor=ffd21e\" alt=\"LeRobot\">\n<img src=\"https://img.shields.io/badge/CUDA-12.x-76B900?style=flat&logo=nvidia&logoColor=fff\" alt=\"CUDA\">\n<img src=\"https://img.shields.io/badge/OS-Ubuntu%2022.04-E95420?style=flat&logo=ubuntu&logoColor=fff\" alt=\"Ubuntu 22.04\">\n\n</div>\n\n## Building General-Purpose Robots Based on Embodied Foundation Model\n\nWe are building embodied foundation models to capture and compress the world's\nmost valuable data: continuous, high-fidelity physical interaction.\n\nBy creating a direct feedback loop between model decisions and the body's lived\nexperience, we enable generalizable intelligence that understands not just how\nthe world works, but how to act effectively within it.\n\n## Repository\n\nThis repository provides the training and inference code for the WALL series\nopen-source embodied foundation models. It includes LeRobot data preparation,\nmodel configuration, flow-matching and FAST action branches, public serving and\nevaluation utilities, and exported CUDA operator sources that compile during\npackage installation.\n\n## News\n\n- [June 2026] Wall-X 1.1.0 updates the open-source training and inference\n  stack for Wall-OSS-0.5, including the public serving/evaluation runtime,\n  DMuon training support, and install-time CUDA operator builds.\n- [May 2026] We introduce [**WALL-WM: Carving World Action Modeling at the Event Joints**](https://arxiv.org/pdf/2606.01955), a World Action Model that couples future-video imagination with action prediction at semantic event boundaries.\n- [May 2026] We introduce [**Wall-OSS-0.5: A Deployment-Ready VLA with Gradient-Bridged Pretraining**](https://arxiv.org/pdf/2605.30877v2), an open-source model for directly deployable real-robot manipulation and downstream adaptation.\n- [Sept 2025] We introduce [**WALL-OSS: Igniting VLMs toward the Embodied Space**](https://arxiv.org/pdf/2509.11766), an end-to-end embodied foundation model that leverages large-scale multimodal pretraining to achieve embodiment-aware vision-language understanding, language-action association, and robust manipulation capability.\n\n## Models\n\n- WALL-OSS-0.5: https://huggingface.co/x-square-robot/wall-oss-0.5\n- WALL-OSS-FLOW-0.1: https://huggingface.co/x-square-robot/wall-oss-flow-0.1\n- WALL-OSS-FLOW: https://huggingface.co/x-square-robot/wall-oss-flow\n- WALL-OSS-FAST: https://huggingface.co/x-square-robot/wall-oss-fast\n\n## Environment Setup\n\nCreate and activate a conda environment:\n\n```bash\nconda create --name wallx python=3.10\nconda activate wallx\n```\n\nInstall requirements:\n\n```bash\npip install -r requirements.txt\nexport FLASH_ATTN_CUDA_ARCHS=$(python -c 'import torch; print(f\"{torch.cuda.get_device_capability()[0]}{torch.cuda.get_device_capability()[1]}\")')\nMAX_JOBS=4 pip install flash-attn==2.8.3 --no-build-isolation\n```\n\nInstall DMuon, which is used by the default training configs:\n\n```bash\npip install \"dmuon @ git+https://github.com/X-Square-Robot/dmuon.git\"\n```\n\nInstall LeRobot:\n\n```bash\ngit clone https://github.com/huggingface/lerobot.git\ncd lerobot\npip install --no-deps -e .\n```\n\nUse `--no-deps` for LeRobot so it does not override the Wall-X dependency\nversions installed from `requirements.txt`.\n\nInstall Wall-X:\n\n```bash\nMAX_JOBS=8 pip install --no-build-isolation -e .\n```\n\nPublic helper scripts live under `scripts/`; the examples below use the\nrepository-root form, such as `python scripts/fake_inference.py`.\n\nThe exported CUDA operator sources are included in\n`wall_x/model/core/ops/csrc/`. `setup.py` builds them with PyTorch\n`CUDAExtension` when Wall-X is installed. `ninja` is included in\n`requirements.txt` for parallel builds, and `MAX_JOBS` controls compile\nparallelism. `--no-build-isolation` is required so the build can use the torch\npackage already installed in the active environment.\n\n## Training\n\n### Finetune on LeRobot Datasets\n\nBefore training, see `workspace/README.md` for configuration details,\nincluding:\n\n- Training script configuration\n- GPU setup\n- Model and data paths\n- Robot DOF configuration\n- Training hyperparameters\n\nDownload the pretrained checkpoint, copy\n`workspace/example/lerobot/qwen2_5_lerobot_template.yml`, replace the\nplaceholder paths, and launch training with:\n\n```bash\npython -m wall_x.trainer.fsdp_trainer.train_fsdp --config <path/to/config.yml>\n```\n\nFor Wall-OSS-0.5 fine-tuning, normalization, LIBERO evaluation, and open-loop\nWebSocket evaluation instructions, see `workspace/README.md`.\n\n## Inference\n\n### Basic Action Inference\n\nFor a minimal end-to-end example, run:\n\n```bash\npython scripts/fake_inference.py --checkpoint-path <path/to/checkpoint>\n```\n\nThis script demonstrates how to:\n\n- Load the Wall-OSS model with `Qwen2_5_VLMoEForAction.from_pretrained()`\n- Prepare proprioceptive inputs, attention masks, and dataset specs\n- Run inference in `validate` mode at bfloat16\n- Validate output shape and check numerical stability\n\n### Simulator Evaluation\n\nConvenience launchers for closed-loop simulator evaluation live under\n`scripts/`. LIBERO simulator setup is optional and documented with the helper\nscripts; see `scripts/README.md`.\n\n```bash\nbash scripts/run_libero.sh <path/to/checkpoint>\n```\n\n### WebSocket Serving\n\nStart a Wall-X WebSocket server with:\n\n```bash\nbash scripts/run_serving.sh \\\n  --checkpoint-path <path/to/checkpoint> \\\n  --train-config-path <path/to/config.yml> \\\n  --port 32195\n```\n\nThe wrapper has no built-in checkpoint path. It returns raw model action chunks\nby default, which is suitable for open-loop evaluation. Pass\n`--serialize-actions` for clients that expect robot-serialized actions.\n\n### Open-Loop WebSocket Evaluation\n\nTo compare predictions from a running Wall-X WebSocket server against LeRobot\nground truth, run:\n\n```bash\npython scripts/draw_openloop_plot.py \\\n  --uri ws://127.0.0.1:32195 \\\n  --dataset-root <path/to/lerobot_dataset> \\\n  --train-config <path/to/config.yml> \\\n  --episode-indices 0,1,2\n```\n\n## Join Our Community\n\nScan the QR code on WeChat to join the discussion group.\n\n<img src=\"assets/QRcode_community.jpg\" alt=\"QR Code\" width=\"400\">\n\n## Cite Us\n\nIf you find WALL-OSS models useful, please cite:\n\n```bibtex\n@article{zhai2025igniting,\n  title   = {Igniting VLMs Toward the Embodied Space},\n  author  = {Zhai, Andy and Liu, Brae and Fang, Bruno and Cai, Chalse and Ma, Ellie and Yin, Ethan and Wang, Hao and Zhou, Hugo and Wang, James and Shi, Lights and Liang, Lucy and Wang, Make and Wang, Qian and Gan, Roy and Yu, Ryan and Li, Shalfun and Liu, Starrick and Chen, Sylas and Chen, Vincent and Xu, Zach},\n  journal = {arXiv preprint arXiv:2509.11766},\n  year    = {2025}\n}\n```\n"
+   }
+  },
+  {
+   "id": "github.commits[0]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/ce2a1ae31d9ee1028b97ca40e3f66034cf8c0e5f",
+   "data": {
+    "sha": "ce2a1ae31d9ee1028b97ca40e3f66034cf8c0e5f",
+    "message": "docs: update community QR code (#121)",
+    "date": "2026-09-11T13:27:44Z"
+   }
+  },
+  {
+   "id": "github.commits[1]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/c0f5d6758d21975e23bb29e6c5e38f18408db7d1",
+   "data": {
+    "sha": "c0f5d6758d21975e23bb29e6c5e38f18408db7d1",
+    "message": "feat: arrange-3-flowers task (DOF layout fix, data conversion, training/deploy docs)Feat/arrange 3 flowers (#118)\n\n* fix: align lerobot DOF layout when training with action_padding only\n\nMatch LAYOUT_SKIP_KEYS across loader, norm stats, and inference so datasets\nwith extra velocity/height/head DOFs can train on arm-only layouts.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n\n* docs: add training guide and RTX 5090 deployment workspace\n\nAdd LeRobot-based arrange_3_flowers training doc, example configs, and\nrtx5090 install/run scripts with env-based path layout for inference.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n\n* docs: add task guide index to workspace README\n\nLink arrange_3_flowers training example and RTX 5090 deploy docs for newcomers.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n\n* fix: strip action_padding from GT in open-loop eval plots\n\nAlign ground-truth action dimensions with model predictions when datasets\nstore extra DOF padding beyond the effective arm-only dof_config.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n\n* feat: add arrange-3-flowers task branch for open source\n\nCherry-pick DOF layout fix, training/deploy docs, and open-loop eval fix\nfrom fix/lerobot-dof-layout onto upstream/main. Add x2robot2lerobot\nconversion script with template configs, sanitize internal paths to\nplaceholders, and stop tracking machine-specific rtx5090/local/env.sh.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n\n* fix: remove private OSS RDMA installer from training launch script\n\nDrop the hardcoded Alibaba OSS URL for Mellanox RDMA user-space libs so\nthe open-source example no longer depends on an internal artifact host.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n\n* chore: polish open-source placeholders and defaults\n\nFix truncated Qwen path placeholders, use generic wallx conda default,\nand point NOTES.md at env.example instead of the gitignored env.sh.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n\n---------\n\nCo-authored-by: yuzhuangli <yuzhuangli@users.noreply.github.com>\nCo-authored-by: Cursor <cursoragent@cursor.com>",
+    "date": "2026-08-31T12:50:49Z"
+   }
+  },
+  {
+   "id": "github.commits[2]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/356bc45391c434f22a22f17bd1d0acd56f2acc87",
+   "data": {
+    "sha": "356bc45391c434f22a22f17bd1d0acd56f2acc87",
+    "message": "fix lerobot version (#117)\n\n* Update README.md\n\n* Update README.zh-CN.md",
+    "date": "2026-08-18T06:26:08Z"
+   }
+  },
+  {
+   "id": "github.commits[3]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/6764e8f12f320819e86d5476b3ed68fb8f45b43c",
+   "data": {
+    "sha": "6764e8f12f320819e86d5476b3ed68fb8f45b43c",
+    "message": "fix normalization (#112)",
+    "date": "2026-07-21T07:15:48Z"
+   }
+  },
+  {
+   "id": "github.commits[4]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/70dcf78816f3cd81f51a2a81b76d0effca3485d2",
+   "data": {
+    "sha": "70dcf78816f3cd81f51a2a81b76d0effca3485d2",
+    "message": "update paper link to arXiv version (#110)\n\n* Update README.md\n\n* Update fake_inference.py\n\n* Update fake_inference.py\n\n* update paper link to arXiv version\n\n* update paper link to arXiv version\n\n* Update fake_inference.py",
+    "date": "2026-07-07T11:16:48Z"
+   }
+  },
+  {
+   "id": "github.commits[5]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/389c09058a219155d744c9f98ab0b614579f2bea",
+   "data": {
+    "sha": "389c09058a219155d744c9f98ab0b614579f2bea",
+    "message": "fix scrips/fake_inference.py & workspace/readme (#108)\n\n* Update README.md\n\n* Update fake_inference.py",
+    "date": "2026-07-07T03:56:57Z"
+   }
+  },
+  {
+   "id": "github.commits[6]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/dce38a75562e79ae9d1534e55948c61aeaa4b5fc",
+   "data": {
+    "sha": "dce38a75562e79ae9d1534e55948c61aeaa4b5fc",
+    "message": "Update Wall-X dependency and runtime setup (#105)\n\n* Update Wall-X dependency and runtime setup\n\n* Simplify FlashAttention installation notes",
+    "date": "2026-06-17T12:07:03Z"
+   }
+  },
+  {
+   "id": "github.commits[7]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/72834e7de5f6d8ed95f4e7addd8a8696c4fb28dd",
+   "data": {
+    "sha": "72834e7de5f6d8ed95f4e7addd8a8696c4fb28dd",
+    "message": "Update Wall-X to 1.1.0 (#104)",
+    "date": "2026-06-15T03:40:00Z"
+   }
+  },
+  {
+   "id": "github.commits[8]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/e23a5868465be0d4e2543d73e16210b5cf21e22e",
+   "data": {
+    "sha": "e23a5868465be0d4e2543d73e16210b5cf21e22e",
+    "message": "add wm in readme (#96)\n\n* Update README.md\n\n* Update README.md\n\n* Update README.md\n\n* Update README.md\n\n* add wm\n\n* Update README.md",
+    "date": "2026-05-29T06:46:06Z"
+   }
+  },
+  {
+   "id": "github.commits[9]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/37251724ff3ee7e2684b49aba27b57490f4bba0c",
+   "data": {
+    "sha": "37251724ff3ee7e2684b49aba27b57490f4bba0c",
+    "message": "update readme (#95)\n\n* Update README.md\n\n* Update README.md\n\n* Update README.md\n\n* Update README.md",
+    "date": "2026-05-28T07:21:48Z"
+   }
+  },
+  {
+   "id": "github.commits[10]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/2e7abcc48713c561c8ec63827cfea0d2be428a48",
+   "data": {
+    "sha": "2e7abcc48713c561c8ec63827cfea0d2be428a48",
+    "message": "Update README.md (#93)",
+    "date": "2026-05-28T02:50:16Z"
+   }
+  },
+  {
+   "id": "github.commits[11]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/97406f2ab5de414c79b091873f946c112d105c72",
+   "data": {
+    "sha": "97406f2ab5de414c79b091873f946c112d105c72",
+    "message": "Update follow and master key mismatch in compute_norm_stats.py (#86)\n\nCo-authored-by: Jerry Chen <jerry@x2robot.com>",
+    "date": "2026-02-11T05:46:09Z"
+   }
+  },
+  {
+   "id": "github.commits[12]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/d18fa65fa194ccf53ab9c9aea282f8525c03796c",
+   "data": {
+    "sha": "d18fa65fa194ccf53ab9c9aea282f8525c03796c",
+    "message": "add mot (#83)\n\n* add mot\n\n* update libero example\n\n* translate zh to en\n\n* fix load model from hf\n\n* lint\n\n* lint\n\n---------\n\nCo-authored-by: yangping <yangping@x2robot.com>",
+    "date": "2026-02-03T03:35:25Z"
+   }
+  },
+  {
+   "id": "github.commits[13]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/05b6d8dcf79b68be47344a71ae99ba43f425b962",
+   "data": {
+    "sha": "05b6d8dcf79b68be47344a71ae99ba43f425b962",
+    "message": "Minor fix (#77)\n\n* minor fix\n\n* lint\n\n---------\n\nCo-authored-by: liangyuxin <liang@ali.com>",
+    "date": "2025-12-10T08:05:25Z"
+   }
+  },
+  {
+   "id": "github.commits[14]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/908329d214173b0d572ec1f734ee5e7477d09664",
+   "data": {
+    "sha": "908329d214173b0d572ec1f734ee5e7477d09664",
+    "message": "[Serving] Update the details of the inference service (#70)\n\n* Update the details of the inference service startup\n\n* add functions to compute and update robot-specific action/state normalization stats\n\n* Update for pre-commit\n\n* Union compute_action_statistics code into update_action_statistics\n\n* Update for pre-commit\n\n* Add default value for dof_config and agent_pos_config\n\n---------\n\nCo-authored-by: farmer <farmer@x2robot.com>",
+    "date": "2025-11-27T11:21:49Z"
+   }
+  },
+  {
+   "id": "github.commits[15]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/efc658f178e6ab0a6c23ec2d965ed9594c9fd4af",
+   "data": {
+    "sha": "efc658f178e6ab0a6c23ec2d965ed9594c9fd4af",
+    "message": "Update issue templates",
+    "date": "2025-11-16T12:55:15Z"
+   }
+  },
+  {
+   "id": "github.commits[16]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/7b57b7800b2d14689d048961d71ec6e393bf737b",
+   "data": {
+    "sha": "7b57b7800b2d14689d048961d71ec6e393bf737b",
+    "message": "Fixed the bug in flow matching (#68)\n\n* fix a bug in flow matching\n\n* fixed the bugs in flow matching\n\n* fixed format\n\n---------\n\nCo-authored-by: Geoffrey19 <sympathischmann35@gmail.com>",
+    "date": "2025-11-07T07:11:49Z"
+   }
+  },
+  {
+   "id": "github.commits[17]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/fbe354c2660c0a1775926b110cad5f0c7522da28",
+   "data": {
+    "sha": "fbe354c2660c0a1775926b110cad5f0c7522da28",
+    "message": "Fix vqa script (#66)\n\n* fix vqa script\n\n* lint",
+    "date": "2025-11-04T14:22:51Z"
+   }
+  },
+  {
+   "id": "github.commits[18]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/345677c8fa5a4192b0130283bcd26a6959cb9b96",
+   "data": {
+    "sha": "345677c8fa5a4192b0130283bcd26a6959cb9b96",
+    "message": "fix minor bug of pred_horizon (#63)",
+    "date": "2025-10-30T13:20:54Z"
+   }
+  },
+  {
+   "id": "github.commits[19]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/4fa32fb18803959da24a674ab2d74d7778efd610",
+   "data": {
+    "sha": "4fa32fb18803959da24a674ab2d74d7778efd610",
+    "message": "Update community info (#62)\n\n* update community\n\n* update",
+    "date": "2025-10-28T08:35:57Z"
+   }
+  },
+  {
+   "id": "github.commits[20]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/722335e428d051ba578008364a82b725381870a2",
+   "data": {
+    "sha": "722335e428d051ba578008364a82b725381870a2",
+    "message": "Enable inference serving && fix train stability (#59)\n\n* enable serving\n\n* lint\n\n* update\n\n* update",
+    "date": "2025-10-26T08:02:34Z"
+   }
+  },
+  {
+   "id": "github.commits[21]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/d821b0cb269467d5c6b76b139bd831599ea2f8ad",
+   "data": {
+    "sha": "d821b0cb269467d5c6b76b139bd831599ea2f8ad",
+    "message": "Fix normalizer (#57)\n\n* fix normalizer\n\n* fix val\n\n* update compute stats\n\n* delete norm\n\n* update readme\n\n* minor fix\n\n* fix action normalizer\n\n* fix\n\n* fix\n\n* update\n\n* update\n\n* update\n\n* update\n\n* update\n\n* lint\n\n* lint\n\n* lint\n\n* lint",
+    "date": "2025-10-24T09:29:12Z"
+   }
+  },
+  {
+   "id": "github.commits[22]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/35399d187ae9594d46655fabffb944950e190e4b",
+   "data": {
+    "sha": "35399d187ae9594d46655fabffb944950e190e4b",
+    "message": "Update train from QwenVL (#50)\n\n* update from vlm\n\n* update\n\n* update\n\n* update",
+    "date": "2025-10-16T02:53:51Z"
+   }
+  },
+  {
+   "id": "github.commits[23]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/17335bcc3dd8710b82c7efd806b57a7b38bc682c",
+   "data": {
+    "sha": "17335bcc3dd8710b82c7efd806b57a7b38bc682c",
+    "message": "Update train test split (#41)\n\n* update\n\n* lint",
+    "date": "2025-09-27T04:51:25Z"
+   }
+  },
+  {
+   "id": "github.commits[24]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/421db17d5302cf01d6ebae001ea16153a63855e8",
+   "data": {
+    "sha": "421db17d5302cf01d6ebae001ea16153a63855e8",
+    "message": "feat: Major optimization and robustness improvements (#31)\n\nThis release introduces significant performance optimizations, memory efficiency\nimprovements, and enhanced system robustness:\n\n🚀 Performance Optimizations:\n- Add three new fused CUDA kernels (rope_index, rot_pos_emb, get_window_index)\n  for accelerated multimodal preprocessing\n- Implement FSDP2 support for distributed training with improved memory efficiency\n- Add Torch.compile integration for additional performance gains\n- Optimize memory usage: reduce peak allocation from 48GB to 24GB on 8-GPU setup\n\n🔧 System Robustness:\n- Fix missing token position inputs in prediction pipeline\n- Add type-robust negation operations in RoPE CUDA kernels (half/bfloat16 support)\n- Fix dataset root parameter initialization in LeRobot data loader\n- Enhanced error handling and input validation across fusion operators\n\n📚 Documentation & Usability:\n- Add comprehensive memory usage benchmarks and hardware recommendations\n- Update citation format with proper arXiv reference\n- Improve training configuration documentation with quick start guide\n- Add detailed API documentation for new fusion operators\n\n🛠️ Technical Details:\n- Version bump to 1.0.1\n- New CUDA kernels: rope_index.cu, rot_pos.cu, window_index.cu\n- FSDP2 state dict loading with distribute_tensor support\n- Enhanced multimodal RoPE with 3D position encoding\n- Window attention optimization for Vision Transformers\n\nBreaking Changes: None - all changes are backward compatible",
+    "date": "2025-09-17T15:09:20Z"
+   }
+  },
+  {
+   "id": "github.commits[25]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/86f70a3b0820e8f28fe6bdfdf674f1ba44b6ac89",
+   "data": {
+    "sha": "86f70a3b0820e8f28fe6bdfdf674f1ba44b6ac89",
+    "message": "[lint] format code with black (#22)",
+    "date": "2025-09-11T10:54:25Z"
+   }
+  },
+  {
+   "id": "github.commits[26]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/23dc63a399228aa3ca88d745e999a30b1d2c6207",
+   "data": {
+    "sha": "23dc63a399228aa3ca88d745e999a30b1d2c6207",
+    "message": "add vqa_inference script (#13)",
+    "date": "2025-09-11T09:56:50Z"
+   }
+  },
+  {
+   "id": "github.commits[27]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/852d5ff41780d481d74abe399f2fff02f86831b7",
+   "data": {
+    "sha": "852d5ff41780d481d74abe399f2fff02f86831b7",
+    "message": "fix: improve numerical stability in action normalization (#18)\n\n- Add zero delta handling in _normalize method\n- Use torch.ones_like to replace zero delta values",
+    "date": "2025-09-11T07:51:44Z"
+   }
+  },
+  {
+   "id": "github.commits[28]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/cca765265789071b6b629932cf1bdfcb091c6efd",
+   "data": {
+    "sha": "cca765265789071b6b629932cf1bdfcb091c6efd",
+    "message": "update lint workflow (#19)",
+    "date": "2025-09-11T05:43:22Z"
+   }
+  },
+  {
+   "id": "github.commits[29]",
+   "source": "github",
+   "kind": "commit",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://github.com/X-Square-Robot/wall-x/commit/e9332a283deb297dd4721d7c13e0e029a31e13a7",
+   "data": {
+    "sha": "e9332a283deb297dd4721d7c13e0e029a31e13a7",
+    "message": "[lint] Update lint (#16)\n\n* update lint\n\n* update readme\n\n* update ruff lint",
+    "date": "2025-09-11T05:18:33Z"
+   }
+  },
+  {
+   "id": "hf.repo",
+   "source": "hf",
+   "kind": "repo",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://huggingface.co/x-square-robot/wall-oss-flow",
+   "data": {
+    "status": "public",
+    "repo_type": "model",
+    "gated": false,
+    "created_at": "2025-09-06T10:33:34+00:00"
+   }
+  },
+  {
+   "id": "hf.files",
+   "source": "hf",
+   "kind": "hf_files",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://huggingface.co/x-square-robot/wall-oss-flow",
+   "data": {
+    "revision": "44e827683819957d8c574e8b746a1a97e77f518a",
+    "files": [
+     ".gitattributes",
+     "README.md",
+     "assets/logo.png",
+     "chat_template.json",
+     "config.json",
+     "configuration.json",
+     "generation_config.json",
+     "merges.txt",
+     "model.safetensors",
+     "preprocessor_config.json",
+     "tokenizer.json",
+     "tokenizer_config.json",
+     "vocab.json"
+    ]
+   }
+  },
+  {
+   "id": "hf2.repo",
+   "source": "hf",
+   "kind": "repo",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://huggingface.co/x-square-robot/wall-oss-fast",
+   "data": {
+    "status": "public",
+    "repo_type": "model",
+    "gated": false,
+    "created_at": "2025-09-06T10:32:48+00:00"
+   }
+  },
+  {
+   "id": "hf2.files",
+   "source": "hf",
+   "kind": "hf_files",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://huggingface.co/x-square-robot/wall-oss-fast",
+   "data": {
+    "revision": "9af477e770d8e309fc0fa783fee17605bf583b71",
+    "files": [
+     ".gitattributes",
+     "README.md",
+     "assets/logo.png",
+     "chat_template.json",
+     "config.json",
+     "configuration.json",
+     "generation_config.json",
+     "merges.txt",
+     "model.safetensors",
+     "preprocessor_config.json",
+     "tokenizer.json",
+     "tokenizer_config.json",
+     "vocab.json"
+    ]
+   }
+  },
+  {
+   "id": "hf3.repo",
+   "source": "hf",
+   "kind": "repo",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://huggingface.co/x-square-robot/wall-oss-0.5",
+   "data": {
+    "status": "public",
+    "repo_type": "model",
+    "gated": false,
+    "created_at": "2026-05-28T02:09:25+00:00"
+   }
+  },
+  {
+   "id": "hf3.files",
+   "source": "hf",
+   "kind": "hf_files",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://huggingface.co/x-square-robot/wall-oss-0.5",
+   "data": {
+    "revision": "b7dc23a82dbf70a65859c9fdd596703234597028",
+    "files": [
+     ".gitattributes",
+     "README.md",
+     "ar_normalizer_action.pth",
+     "assets/logo.png",
+     "config.json",
+     "config.yml",
+     "model.safetensors",
+     "normalizer_action.pth",
+     "normalizer_propri.pth",
+     "preprocessor_config.json",
+     "tokenizer.json",
+     "tokenizer_config.json",
+     "vocab.json"
+    ]
+   }
+  },
+  {
+   "id": "hf4.repo",
+   "source": "hf",
+   "kind": "repo",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://huggingface.co/x-square-robot/wall-oss-flow-0.1",
+   "data": {
+    "status": "public",
+    "repo_type": "model",
+    "gated": false,
+    "created_at": "2026-01-30T05:04:52+00:00"
+   }
+  },
+  {
+   "id": "hf4.files",
+   "source": "hf",
+   "kind": "hf_files",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://huggingface.co/x-square-robot/wall-oss-flow-0.1",
+   "data": {
+    "revision": "325f0307b724ac4d1da4564c242c29d17f13ef9e",
+    "files": [
+     ".gitattributes",
+     "README.md",
+     "chat_template.json",
+     "config.json",
+     "configuration.json",
+     "generation_config.json",
+     "logo.png",
+     "merges.txt",
+     "model.safetensors",
+     "preprocessor_config.json",
+     "tokenizer.json",
+     "tokenizer_config.json",
+     "vocab.json"
+    ]
+   }
+  },
+  {
+   "id": "arxiv.version",
+   "source": "arxiv",
+   "kind": "arxiv_version",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://arxiv.org/abs/2509.11766v1",
+   "data": {
+    "version": "v1",
+    "submitted_at": "2025-09-15T10:40:27+00:00",
+    "versions": [
+     {
+      "version": "v1",
+      "submitted_at": "2025-09-15T10:40:27+00:00"
+     }
+    ],
+    "title": "Igniting VLMs toward the Embodied Space",
+    "abstract": "While foundation models show remarkable progress in language and vision, existing vision-language models (VLMs) still have limited spatial and embodiment understanding. Transferring VLMs to embodied domains reveals fundamental mismatches between modalities, pretraining distributions, and training objectives, leaving action comprehension and generation as a central bottleneck on the path to AGI. We introduce WALL-OSS, an end-to-end embodied foundation model that leverages large-scale multimodal pretraining to achieve (1) embodiment-aware vision-language understanding, (2) strong language-action association, and (3) robust manipulation capability. Our approach employs a tightly coupled architecture and multi-strategies training curriculum that enables Unified Cross-Level CoT-seamlessly unifying instruction reasoning, subgoal decomposition, and fine-grained action synthesis within a single differentiable framework. Our results show that WALL-OSS attains high success on complex long-horizon manipulations, demonstrates strong instruction-following capabilities, complex understanding and reasoning, and outperforms strong baselines, thereby providing a reliable and scalable path from VLMs to embodied foundation models.",
+    "comment": "",
+    "links": []
+   }
+  },
+  {
+   "id": "page.text",
+   "source": "page",
+   "kind": "page_text",
+   "evidence_type": "observed",
+   "available_since": "2026-12-01T08:01:00+00:00",
+   "url": "https://x2robot.com/en/research/68bc2cde8497d7f238dde690",
+   "data": {
+    "text": "While foundation models show remarkable progress in language and vision, existing vision-language models (VLMs) still have limited spatial and embodiment understanding. Transferring VLMs to embodied domains reveals fundamental mismatches between modalities, pretraining distributions, and training objectives, leaving action comprehension and generation as a central bottleneck on the path to AGI.\nWe introduce WALL-OSS, an end-to-end embodied foundation model that leverages large-scale multimodal pretraining to achieve (1) embodiment-aware vision--language understanding, (2) strong language--action association, and (3) robust manipulation capability.Our approach employs a tightly coupled architecture and multi-strategies training curriculum that enables Unified Cross-Level CoT—seamlessly unifying instruction reasoning, subgoal decomposition, and fine-grained action synthesis within a single differentiable framework.\nOur results show that WALL-OSS attains high success on complex long-horizon manipulations, demonstrates strong instruction-following capabilities, and outperforms strong baselines, thereby providing a reliable and scalable path from VLMs to VLA embodied foundation models.\nWe designed six manipulation tasks to assess the model's performance across our core dimensions. Among these, set-table, tidy-bedroom, and place-by-color are novel tasks unseen during pre-training, designed to assess the model's adaptation capability on novel tasks.\nOur experiments clearly demonstrate that multi-modal co-training substantially enhances a model’s ability to follow fine-grained instructions. The pre-training phase of WALL-OSS establishes a strong foundation for multimodal action alignment, and maintaining this co-training strategy during fine-tuning further amplifies the model’s instruction-grounded execution capabilities.\nWe present the overall architecture of WALL-OSS. We adopt QwenVL2.5-3B as the main backbone. The model takes as input vision (egocentric and arm-mounted camera views) together with text instructions and produces different outputs depending on the training phase, while remaining conditioned on the same multimodal inputs throughout.\nWe construct an embodiment-centric, multisource dataset to address the lack of large-scale, aligned VLA supervision and the spatial understanding gaps of current VLMs. The corpus exceeds tens of thousands of hours and comprises three complementary parts: (1) self-collected robot action data for high quality and task complexity, (2) open-source action data for cross-morphology and cross-environment generalization, and (3) multimodal VQA data to preserve and strengthen language--vision ability while providing additional supervision for spatial--temporal and reasoning.\nTo match our two-stage training recipe (Inspiration and Integration), we functionally orchestrate the sources: (1) Inspiration focuses on embodied VQA, instruction following, and discrete action priors via FAST to inject coarse action awareness into the VLM while improving spatial reasoning; (2) Integration focuses on high-frequency continuous control with flow matching over real and unified open-source trajectories, first training the action branch and then jointly optimizing with the VLM to tighten language--vision--action alignment and mitigate forgetting.",
+    "links": [
+     "https://x2robot.com/_next/static/css/a674919b50a41142.css",
+     "https://x2robot.com/_next/static/css/792e9877daa462d8.css",
+     "https://x2robot.com/_next/static/css/ae110469aab9e883.css",
+     "https://x2robot.com/_next/static/css/bf2823bb0053526d.css",
+     "https://x2robot.com/_next/static/css/203b97ad057640a2.css",
+     "https://x2robot.com/_next/static/css/f25739df270d92df.css",
+     "https://x2robot.com/_next/static/chunks/webpack-6ddd65b4b09d03d1.js",
+     "https://x2robot.com/api/images/file/logo.svg",
+     "https://x2robot.com/en",
+     "https://x2robot.com/en/models",
+     "https://x2robot.com/en/blog ",
+     "https://x2robot.com/en/product/quantum1",
+     "https://x2robot.com/en/product/quantum2",
+     "https://x2robot.com/en/product/68ad9a319d9a1f1ecd40c31d",
+     "https://x2robot.com/en/pages/quanxtazero",
+     "https://x2robot.com/en/product/6a746fc400090d7c1dcb0a0d",
+     "https://x2robot.com/en/product/6a746ee800090d7c1dcb05e0",
+     "https://developer.x2robot.com/developer/",
+     "https://x2robot.com/en/events/bright2026-2.0",
+     "https://x2robot.com/en/news",
+     "https://x2robot.com/en/join",
+     "https://x2robot.com/en/purchase",
+     "https://arxiv.org/pdf/2509.11766",
+     "https://github.com/X-Square-Robot/wall-x",
+     "https://huggingface.co/x-square-robot/wall-oss-flow",
+     "https://huggingface.co/x-square-robot/wall-oss-fast",
+     "https://modelscope.cn/organization/X-Square-Robot",
+     "https://x2robot.com/",
+     "https://x2robot.com/product/quantum1",
+     "https://x2robot.com/product/quantum2",
+     "https://x2robot.com/product/68ad9a319d9a1f1ecd40c31d",
+     "https://x2robot.com/pages/quanxtazero",
+     "https://x2robot.com/product/6a746fc400090d7c1dcb0a0d",
+     "https://x2robot.com/product/6a746ee800090d7c1dcb05e0",
+     "https://x2robot.com/events/bright2026-2.0",
+     "https://x2robot.com/news",
+     "https://x2robot.com/join",
+     "https://x2robot.com/join/school",
+     "https://x2robot.com/connect",
+     "https://x2robot.com/terms/6a44cf8caf85192fc0a45aef",
+     "https://weibo.com/u/7962565808",
+     "https://v.douyin.com/DeUbyAnTsyE/",
+     "https://b23.tv/aawMWi6",
+     "https://xhslink.com/m/8SGUVyhWNS1",
+     "https://x.com/XSquareRobot",
+     "https://medium.com/@Xsquarerobot",
+     "https://www.linkedin.com/company/x-square-robot",
+     "https://www.youtube.com/@XSquareRobot",
+     "https://x2robot.com/terms/68ad94899d9a1f1ecd40a643",
+     "https://x2robot.com/terms/68ad947d9d9a1f1ecd40a60e",
+     "https://x2robot.com/terms/68ad946b9d9a1f1ecd40a5c7",
+     "https://beian.miit.gov.cn/",
+     "https://beian.mps.gov.cn/#/query/webSearch?code=44030002007970"
+    ]
+   }
+  }
+ ],
+ "truncated": {}
+}
