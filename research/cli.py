@@ -95,13 +95,10 @@ def teach_cmd(condition: str, run_id: str = typer.Option(..., "--run-id"),
     import json
 
     from . import anonymize as anon
-    from . import prompts, sandbox, teacher
+    from . import prompts, teacher
     from .bundle_diff import bundle_diff
 
-    c = sandbox.conditions().get(condition)
-    if c is None or not c.get("frozen"):
-        typer.echo(f"{condition}: not frozen (run check-isolation, then add `frozen:` to conditions.yaml)", err=True)
-        raise typer.Exit(1)
+    c = _frozen(condition)
     ts = dataset.load_targets(targets)
     by_id = {t.id: t for t in ts}
     is_open = c["inputs"] == "open"
@@ -143,6 +140,17 @@ def teach_cmd(condition: str, run_id: str = typer.Option(..., "--run-id"),
         typer.echo(f"{sid}.{form} {'ok' if r['output'] else 'MISSING: ' + str(r['error'])}")
 
 
+def _frozen(condition: str) -> dict:
+    """격리 검사로 확정(`frozen`)된 조건만 유료 실행에 쓴다."""
+    from . import sandbox
+
+    c = sandbox.conditions().get(condition)
+    if c is None or not c.get("frozen"):
+        typer.echo(f"{condition}: not frozen (run check-isolation, then add `frozen:` to conditions.yaml)", err=True)
+        raise typer.Exit(1)
+    return c
+
+
 def _listing(files: dict) -> str:
     return "## 작업 디렉터리 파일\n" + "\n".join(f"- `{n}`" for n in sorted(files)) + "\n- `schema.json`"
 
@@ -167,10 +175,10 @@ def gaps_cmd(run_id: str = typer.Option(..., "--run-id"), targets: Path = TARGET
         sid = od.name.rsplit(".", 1)[0]
         if dataset.split_of(sid.split("@")[0]) != "build":
             continue  # §7.2: test 셋은 보이지 않는다
-        for op in od.glob("T-open-*.jsonl"):
+        for op in traces.latest(od.glob("T-open-*.jsonl")):
             ot = traces.normalize(op, op.stem.split(".")[0])
             model = cond[ot.condition]["cli"]
-            for bp in runs.glob(f"{sid}.*/T-bundle-*.jsonl"):
+            for bp in traces.latest(runs.glob(f"{sid}.*/T-bundle-*.jsonl")):
                 bt = traces.normalize(bp, bp.stem.split(".")[0])
                 if cond[bt.condition]["cli"] != model:
                     continue
@@ -183,9 +191,10 @@ def gaps_cmd(run_id: str = typer.Option(..., "--run-id"), targets: Path = TARGET
 
 @app.command("compile")
 def compile_cmd(run_id: str = typer.Option(..., "--run-id")):
-    """build 셋 궤적으로 SKILL.md 초안을 컴파일한다 (유료). 검사 실패 시 종료 코드 1."""
+    """build 셋 궤적으로 SKILL.draft.md 를 컴파일한다 (유료). 검사 실패 시 종료 코드 1. 사람이 검토 후 SKILL.md 로 올린다."""
     from . import compile_skill
 
+    _frozen("C-compile")
     typer.echo(str(compile_skill.run(run_id)))
 
 
@@ -198,19 +207,24 @@ def eval_build_cmd(cond: str = typer.Option(..., "--cond", help="card | card+sha
 
     from . import evaluate as ev
     from .budget import BudgetExceeded
+    from .genon import GenonUnavailable
 
     if cond not in ev.CONDS or model not in ev.EXEC_MODELS or (patch and cond != "card+model"):
         typer.echo(f"bad --cond/--model/--round: {cond} {model} {patch}", err=True)
         raise typer.Exit(1)
     try:
-        if patch:
-            s = ev.patch_round(model, patch)
-        else:
-            jobs = ev.build_jobs(cond, model)
-            s = ev.build_summary(jobs, ev.run_jobs(jobs, "build", ev.budget(), ev.OUT))
+        with ev.budget() as b:  # 장부 잠금은 명령이 끝나면 푼다
+            if patch:
+                s = ev.patch_round(model, patch, budget=b)
+            else:
+                jobs = ev.build_jobs(cond, model)
+                s = ev.build_summary(jobs, ev.run_jobs(jobs, "build", b, ev.OUT))
     except BudgetExceeded as e:
         typer.echo(f"STOPPED: Genon build budget exceeded ({e}). Results so far are in {ev.OUT / 'preds/build'}; "
                    "no summary written.", err=True)
+        raise typer.Exit(1)
+    except GenonUnavailable as e:
+        typer.echo(f"STOPPED: Genon unavailable ({e}). Check the key and service, then rerun the same command.", err=True)
         raise typer.Exit(1)
     p = ev.OUT / "build" / f"{cond}.{model}.json"
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -223,13 +237,19 @@ def eval_test_cmd(allow_no_baseline: bool = typer.Option(False, "--allow-no-base
                                                        help="기준 teacher 없이 시작 (격차 축소율 해당 없음)")):
     """test 실험 전체를 시작하거나 재개한다 (유료: Genon, 1회만). 입력이 바뀌었거나 기준 teacher 가 없으면 거부한다."""
     from . import evaluate as ev
+    from .genon import GenonUnavailable
 
     try:
         jobs = ev.start_or_resume_test(ev.OUT, allow_no_baseline=allow_no_baseline)
     except RuntimeError as e:
         typer.echo(str(e), err=True)
         raise typer.Exit(1)
-    res = ev.run_jobs(jobs, "test", ev.budget(), ev.OUT)
+    try:
+        with ev.budget() as b:
+            res = ev.run_jobs(jobs, "test", b, ev.OUT)
+    except GenonUnavailable as e:
+        typer.echo(f"STOPPED: Genon unavailable ({e}). Check the key and service, then rerun `eval-test` to resume.", err=True)
+        raise typer.Exit(1)
     typer.echo(f"{sum(v is not None for v in res.values())}/{len(res)} jobs with output")
 
 

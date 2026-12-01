@@ -32,6 +32,7 @@ class FakeGenon:
 
     def __init__(self):
         self.log, self.seen, self.fail_first_of, self.interrupt_after, self.calls = [], [], set(), None, 0
+        self.fail_status = 500
         self.fail_first_if = lambda model, prompt, task: False
         self._order: list = []
 
@@ -57,7 +58,7 @@ class FakeGenon:
         self.seen.append(prompt)
         self.log.append((model, prompt, task, not fail))
         if fail:
-            return httpx.Response(500, json={"error": "boom"})
+            return httpx.Response(self.fail_status, json={"error": "boom"})
         out = ({"labels": {c: {"status": "released", "confidence": 0.9, "evidence": []} for c in CATEGORIES}}
                if task == "state" else
                {"changes": {c: "unchanged" for c in CATEGORIES}, "docs_only": True, "summary": "s"})
@@ -423,3 +424,30 @@ def test_build_budget_exceeded_propagates_and_cli_exits_1(tmp_path, monkeypatch)
     r = CliRunner().invoke(app, ["eval-build", "--cond", "card", "--model", "haiku"])
     assert r.exit_code == 1 and "budget exceeded" in r.output
     assert not (tmp_path / "build").exists() and _FAKE.n == 0
+
+
+def test_genon_unavailable_stops_without_recording_and_resumes(tmp_path, monkeypatch):
+    from research.genon import GenonUnavailable
+    _FAKE.fail_status, _FAKE.fail_first_if = 401, lambda *a: True   # 키 만료: 모든 첫 호출이 401
+    with pytest.raises(GenonUnavailable):
+        run_jobs(start_or_resume_test(tmp_path), "test", budget(tmp_path), tmp_path)
+    rows = [json.loads(x) for x in (tmp_path / "test_state.jsonl").read_text().splitlines()]
+    assert _FAKE.n == 5 and len(rows) == 4 and not any(r["ok"] for r in rows)  # 다섯 번째는 시도로 기록하지 않는다
+    _FAKE.fail_first_if = lambda *a: False
+    res = run_jobs(start_or_resume_test(tmp_path), "test", budget(tmp_path), tmp_path)  # 나중에 다시 실행하면 이어서 끝난다
+    assert all(v is not None for v in res.values())
+
+
+def test_genon_unavailable_cli_exits_1(tmp_path, monkeypatch):
+    from typer.testing import CliRunner
+
+    from research.cli import app
+    _FAKE.fail_status, _FAKE.fail_first_if = 503, lambda *a: True
+    monkeypatch.setattr(evaluate, "OUT", tmp_path)
+    monkeypatch.setattr(evaluate, "budget", lambda: budget(tmp_path))
+    r = CliRunner().invoke(app, ["eval-test"])
+    assert r.exit_code == 1 and "Genon unavailable" in r.output and _FAKE.n == 5
+    monkeypatch.setattr(genon, "UNAVAILABLE_AFTER", 3)  # build 셋 job 은 4개뿐
+    r = CliRunner().invoke(app, ["eval-build", "--cond", "card", "--model", "haiku"])
+    assert r.exit_code == 1 and "Genon unavailable" in r.output and _FAKE.n == 8
+    assert not (tmp_path / "build").exists()

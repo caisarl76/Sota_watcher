@@ -119,10 +119,13 @@ def wayback_snapshot(client: httpx.Client, url: str, as_of: datetime) -> tuple[d
     rows = _cdx(client, url, to=_wb_to(as_of), limit=-1, filter="statuscode:200")
     if not rows:
         return None
-    ts = rows[-1]
-    r = request(client, "GET", f"https://web.archive.org/web/{ts}id_/{url}")
+    r = request(client, "GET", f"https://web.archive.org/web/{rows[-1]}id_/{url}")
     _wb_check(r)
-    return _wb_ts(ts), r.text
+    # 요청한 기록이 없으면 Wayback 은 가장 가까운 기록으로 리다이렉트한다. 최종 URL 의 시각이 as_of 뒤면 쓰지 않는다.
+    m = re.search(r"/web/(\d{14})id_/", str(r.url))
+    if m is None or _wb_ts(m.group(1)) > as_of:
+        return None
+    return _wb_ts(m.group(1)), r.text
 
 
 def tag_sha_at(client: httpx.Client, owner: str, repo: str, tag: str, as_of: datetime,

@@ -89,6 +89,7 @@ class _Ctx:
         self.by_id = {t.id: t for t in self.targets}
         self.labels = dataset.load_frozen(LABELS)
         self._proc: dict = {}
+        self.genon_fails = 0  # 연속 서비스 실패 수 (회로 차단기)
 
     def bundle(self, sid: str, form: str) -> dict:
         return json.loads((BUNDLES / f"{sid}.{form}.json").read_text(encoding="utf-8"))
@@ -204,6 +205,9 @@ def _run_one(job: Job, phase: str, budget: Budget, out_dir: Path, ctx: _Ctx) -> 
             extra["prev_state_hash"] = prompts.input_hash(ps)
         prompt = prompts.build_change_prompt(inputs["prev"], inputs["cur"], inputs["diff"], ps, proc)
     res = genon.call(job.model, prompt, schema, budget, phase)  # BudgetExceeded 는 전파
+    ctx.genon_fails = ctx.genon_fails + 1 if genon.unavailable(res.error) else 0
+    if ctx.genon_fails >= genon.UNAVAILABLE_AFTER:  # run_ordered 가 이 시도를 기록하기 전에 멈춘다
+        raise genon.GenonUnavailable(f"{ctx.genon_fails} consecutive failures, last: {res.error}")
     out = res.output
     if out is None or any(k not in out for k in schema["required"]):
         err = res.error or "output missing required keys"
@@ -218,6 +222,7 @@ def _run_one(job: Job, phase: str, budget: Budget, out_dir: Path, ctx: _Ctx) -> 
 
 def run_jobs(jobs: list[Job], phase: str, budget: Budget, out_dir: Path) -> dict[str, dict | None]:
     """build: 순서대로 한 번씩 (결과 파일이 있으면 건너뜀). 예산 초과면 BudgetExceeded 를 그대로 올린다.
+    Genon 서비스 실패가 연속 5회면 (두 phase 모두) GenonUnavailable 을 올린다. 마지막 시도는 기록되지 않는다.
     test: 상태·변경의 첫 시도 → 선행 상태가 있는 change_e2e 의 첫 시도 → 무작위 재시도 (run_ordered)
     → 재시도로 선행 상태가 생긴 change_e2e. 예산 초과는 run_ordered 가 멈추고 남은 칸은 응답 없음.
     반환값은 디스크의 결과 파일에서 다시 읽는다 (이전 실행의 성공 포함)."""

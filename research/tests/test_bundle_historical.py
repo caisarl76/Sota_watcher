@@ -317,3 +317,15 @@ def test_wayback_403_skips_link_and_tag_but_429_raises(http):
     http.get(CDX).mock(return_value=httpx.Response(429))
     with pytest.raises(RateLimited):
         tag_sha_at(make_client(), "o", "r", "v1", as_of, notes=[])
+
+
+@pytest.mark.parametrize("final,expect", [("20260410000000", None), ("20260205000000", "20260205000000")])
+def test_wayback_snapshot_redirect_must_stay_before_as_of(http, final, expect):
+    """Wayback 은 요청한 시각에 기록이 없으면 가장 가까운 기록으로 302 를 준다. 그 기록이 as_of 뒤면 쓰지 않는다."""
+    url = "https://p.example/"
+    http.get(CDX).mock(return_value=httpx.Response(200, json=[["urlkey", "timestamp"], ["k", "20260210000000"]]))
+    http.get(f"https://web.archive.org/web/20260210000000id_/{url}").mock(
+        return_value=httpx.Response(302, headers={"Location": f"https://web.archive.org/web/{final}id_/{url}"}))
+    http.get(f"https://web.archive.org/web/{final}id_/{url}").mock(return_value=httpx.Response(200, text="<p>x</p>"))
+    snap = wayback_snapshot(make_client(), url, parse_ts("2026-03-01T00:00:00Z"))
+    assert (snap and f"{snap[0]:%Y%m%d%H%M%S}") == expect

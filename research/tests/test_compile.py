@@ -63,6 +63,7 @@ def test_run_rejects_bad_output(tmp_path, monkeypatch):
     assert e.value.code == 1
     assert (tmp_path / "skills/release-state/SKILL.rejected.md").exists()
     assert not (tmp_path / "skills/release-state/SKILL.md").exists()
+    assert not (tmp_path / "skills/release-state/SKILL.draft.md").exists()
 
 
 def test_run_accepts_clean_output(tmp_path, monkeypatch):
@@ -70,7 +71,9 @@ def test_run_accepts_clean_output(tmp_path, monkeypatch):
     out = {"skill_md": f"- 시각을 본다 [trace: {t.trace_id}]\n", "rules_candidates_yaml": "rules: []\n"}
     monkeypatch.setattr(compile_skill, "_inputs", lambda run_id: ([t], [], labels_all_match("a@1"), []))
     p = compile_skill.run("r1", runner=fake_run_final(out), out_root=tmp_path)
+    assert p == tmp_path / "skills/release-state/SKILL.draft.md"  # 사람이 검토 후 SKILL.md 로 올린다
     assert p.read_text() == out["skill_md"] and (tmp_path / "out/rules_candidates.yaml").exists()
+    assert not (tmp_path / "skills/release-state/SKILL.md").exists()
 
 
 def test_memorization_catches_name_before_korean_particle():
@@ -98,3 +101,17 @@ def test_rejection_saves_rules_candidates(tmp_path, monkeypatch):
     with pytest.raises(SystemExit):
         compile_skill.run("r1", runner=fake_run_final(out), out_root=tmp_path)
     assert (tmp_path / "skills/release-state/rules_candidates.rejected.yaml").read_text() == "rules: []\n"
+
+
+def test_cli_compile_requires_frozen_condition(monkeypatch):
+    from typer.testing import CliRunner
+
+    from research import sandbox
+    from research.cli import app
+    called = []
+    monkeypatch.setattr(compile_skill, "run", lambda run_id: called.append(run_id))
+    monkeypatch.setattr(sandbox, "conditions", lambda: {"C-compile": {"cli": "claude"}})
+    r = CliRunner().invoke(app, ["compile", "--run-id", "r1"])
+    assert r.exit_code == 1 and "not frozen" in r.output and called == []
+    monkeypatch.setattr(sandbox, "conditions", lambda: {"C-compile": {"cli": "claude", "frozen": "2026-12-01"}})
+    assert CliRunner().invoke(app, ["compile", "--run-id", "r1"]).exit_code == 0 and called == ["r1"]

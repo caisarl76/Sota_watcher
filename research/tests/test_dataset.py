@@ -98,3 +98,11 @@ def test_split_report_counts_test_released():
     labels = {"states": {f"t{i:02d}@20260101T0000": _state("released", ev) for i in range(20)}, "changes": {}}
     rep = split_report(labels, ts)
     assert rep["model_release"] == rep["inference_code"] == sum(split_of(t.id) == "test" for t in ts)
+
+
+def test_target_id_must_not_contain_names(tmp_path):
+    rows = [{"id": "t01-Qwen", "kind": "live", "names": {"org": ["qwen", ""], "repo": "r"}, "as_of": [TS]}]
+    with pytest.raises(ValueError, match="t01-Qwen"):
+        load_targets(write_targets(tmp_path, rows))
+    rows[0]["id"] = "t01r"  # 3자 미만 이름("r")은 검사하지 않는다
+    assert load_targets(write_targets(tmp_path, rows))[0].id == "t01r"

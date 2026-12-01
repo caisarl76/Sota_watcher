@@ -42,3 +42,47 @@ def test_unknown_event_ignored_and_trace_id(tmp_path):
     out = write_normalized(t, tmp_path / "out")
     assert out == tmp_path / "out" / f"{t.trace_id}.json"
     assert json.loads(out.read_text())["trace_id"] == t.trace_id
+
+
+def _runs(root):
+    """r1/t01@...original 에: open 궤적 3개(옛 것, 새 것, 실패), bundle 궤적 2개(성공, 실패)."""
+    d = root / "research/runs/r1/t01@20260302T0000.original"
+    d.mkdir(parents=True)
+    for name, err, fin in (("T-open-C.aaaa.i1", None, "2026-01-01T00:00:00+00:00"),
+                           ("T-open-C.bbbb.i1", None, "2026-01-02T00:00:00+00:00"),
+                           ("T-open-C.cccc.i1", "exit 1", "2026-01-03T00:00:00+00:00"),
+                           ("T-bundle-C.dddd.i2", None, "2026-01-01T00:00:00+00:00"),
+                           ("T-bundle-C.eeee.i2", "timeout", "2026-01-05T00:00:00+00:00")):
+        (d / f"{name}.jsonl").write_text("")
+        (d / f"{name}.meta.json").write_text(json.dumps({"error": err, "started_at": fin, "finished_at": fin}))
+    return d
+
+
+def test_latest_skips_failures_and_keeps_newest(tmp_path):
+    from research.traces import latest
+    d = _runs(tmp_path)
+    assert [p.name for p in latest(d.glob("*.jsonl"))] == ["T-bundle-C.dddd.i2.jsonl", "T-open-C.bbbb.i1.jsonl"]
+
+
+def test_compile_inputs_and_gaps_use_latest(tmp_path, monkeypatch):
+    from typer.testing import CliRunner
+
+    from research import compile_skill, dataset, gaps
+    from research.cli import app
+    _runs(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    seen = []
+    monkeypatch.setattr(dataset, "load_targets", lambda p: [])
+    monkeypatch.setattr(dataset, "load_frozen", lambda p: {})
+    monkeypatch.setattr(compile_skill, "select_traces", lambda ts, lab, split: (seen.extend(t.trace_id for t in ts), ([], []))[1])
+    compile_skill._inputs("r1")
+    assert seen == ["r1/t01@20260302T0000.original/T-bundle-C.dddd.i2"]
+
+    seen.clear()
+    b = tmp_path / "research/dataset/bundles"
+    b.mkdir(parents=True)
+    (b / "t01@20260302T0000.original.json").write_text(json.dumps({"as_of": "2026-03-02T00:00:00Z", "items": []}))
+    monkeypatch.setattr(gaps, "classify", lambda o, bt, *a: seen.append((o.trace_id.split("/")[-1], bt.trace_id.split("/")[-1])) or [])
+    r = CliRunner().invoke(app, ["gaps", "--run-id", "r1"])
+    assert r.exit_code == 0, r.output
+    assert seen == [("T-open-C.bbbb.i1", "T-bundle-C.dddd.i2")]

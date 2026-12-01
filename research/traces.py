@@ -4,7 +4,7 @@ import json
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Literal
+from typing import Iterable, Literal
 
 from .sandbox import _text, final_json, parse_events
 
@@ -74,6 +74,21 @@ def _codex_steps(e: dict) -> list[Step]:
     if t == "agent_message":
         return [Step("message", None, None, [], _text(it.get("text")))]
     return []
+
+
+def latest(paths: Iterable[Path]) -> list[Path]:
+    """분석에 쓸 궤적 파일만: 실패 기록(meta error, meta 없음)은 빼고, 같은 (샘플.형태, 조건) 에 여러 개
+    (프롬프트·입력 해시가 다른 재실행)가 있으면 meta finished_at 이 가장 늦은 것 하나."""
+    best: dict[tuple, tuple[str, Path]] = {}
+    for p in map(Path, paths):
+        meta = p.with_suffix(".meta.json")
+        m = json.loads(meta.read_text()) if meta.exists() else {"error": "no meta"}
+        if m.get("error") is not None:
+            continue
+        k, fin = (p.parent, p.name.split(".")[0]), m.get("finished_at") or ""
+        if k not in best or fin >= best[k][0]:
+            best[k] = (fin, p)
+    return sorted(p for _, p in best.values())
 
 
 def normalize(path: Path, condition: str) -> Trace:

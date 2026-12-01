@@ -96,3 +96,73 @@ def test_bundle_marker_in_failed_call_fails():
 def test_bwrap_unshares_all_but_net(tmp_path):
     argv = bwrap_argv(tmp_path / "w", "codex", ["codex", "exec"])
     assert {"--unshare-all", "--share-net", "--new-session"} <= set(argv) and "--unshare-net" not in argv
+
+
+def _rotating(base_script, cli):
+    """CLI 가 실행 중 OAuth 토큰을 갱신해 .cfg 의 인증 파일을 다시 쓰는 것을 흉내낸다."""
+    from .fakes import FakeRun, _workdir
+
+    def script(argv, prompt):
+        (_workdir(argv) / ".cfg" / sandbox.AUTH[cli][1]).write_text('{"rotated": 1}')
+        return base_script(argv, prompt)
+    return FakeRun(script)
+
+
+def _call_teacher(run, monkeypatch):
+    from research.teacher import run_one
+    run_one("T-bundle-G", "s1", "original", {}, "p", {}, "r1", run=run, runs_dir=Path.home() / "runs")
+
+
+def _call_isolation(run, monkeypatch):
+    isolation_check("T-bundle-G", run=run)
+
+
+def _call_compile(run, monkeypatch):
+    from research import compile_skill
+    monkeypatch.setattr(compile_skill, "_inputs", lambda run_id: ([], [], {}, []))
+    compile_skill.run("r1", runner=run, out_root=Path.home() / "out")
+
+
+@pytest.mark.parametrize("call,cli", [(_call_teacher, "codex"), (_call_isolation, "codex"), (_call_compile, "claude")])
+def test_rotated_auth_is_written_back(call, cli, monkeypatch):
+    import os
+    import stat
+
+    from .fakes import _iso_script, final_event
+    home = Path.home() / sandbox.AUTH[cli][0] / sandbox.AUTH[cli][1]
+    os.chmod(home, 0o644)
+    out = {"skill_md": "x\n", "rules_candidates_yaml": "rules: []\n"}
+    base = _iso_script(net="blocked") if call is _call_isolation else (lambda a, p: (0, final_event(cli == "claude", out)))
+    call(_rotating(base, cli), monkeypatch)
+    assert home.read_text() == '{"rotated": 1}' and stat.S_IMODE(home.stat().st_mode) == 0o600
+    assert [p.name for p in home.parent.iterdir() if p.name.endswith(".tmp")] == []
+
+
+def test_unchanged_auth_is_not_rewritten():
+    from research.teacher import run_one
+
+    from .fakes import fake_run_final
+    home = Path.home() / ".codex" / "auth.json"
+    before = home.stat().st_ino, home.stat().st_mtime_ns
+    r = run_one("T-bundle-G", "s1", "original", {}, "p", {}, "r1", run=fake_run_final({"x": 1}), runs_dir=Path.home() / "runs")
+    assert r["output"] == {"x": 1}
+    assert (home.stat().st_ino, home.stat().st_mtime_ns) == before
+
+
+def test_open_c_allows_web_tools_without_gh(tmp_path):
+    (tmp_path / "schema.json").write_text("{}")
+    argv = command("T-open-C", tmp_path, tmp_path / "schema.json")
+    allowed = argv[argv.index("--allowedTools") + 1].split()
+    assert {"WebFetch", "WebSearch", "Bash(curl:*)"} <= set(allowed) and not any("gh" in t for t in allowed)
+
+
+def test_half_written_auth_is_not_copied_back():
+    from research.teacher import run_one
+
+    from .fakes import FakeRun, _workdir, final_event
+
+    def script(argv, prompt):
+        (_workdir(argv) / ".cfg" / "auth.json").write_text('{"tok')
+        return 0, final_event(False, {"x": 1})
+    run_one("T-bundle-G", "s1", "original", {}, "p", {}, "r1", run=FakeRun(script), runs_dir=Path.home() / "runs")
+    assert (Path.home() / ".codex" / "auth.json").read_text() == "{}"

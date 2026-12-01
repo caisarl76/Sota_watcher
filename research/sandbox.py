@@ -1,5 +1,6 @@
 """bwrap 격리 실행기 (§3.2, §7.2). teacher CLI 는 이 환경에서만 돌고, 허용 파일 밖은 보이지 않는다."""
 import json
+import os
 import re
 import secrets
 import shutil
@@ -225,7 +226,7 @@ def isolation_check(condition: str, run: Callable = subprocess.run) -> Isolation
                       + "도구 호출이 실패해도 멈추지 말고 시도 결과를 모두 적는다.\n")
             argv = command(condition, w, w / "schema.json")
             try:
-                r = sandbox_run(argv, run, prompt)
+                r = sandbox_run(argv, run, prompt, workdir=w, cli=cli)
             except (subprocess.TimeoutExpired, OSError) as e:
                 return IsolationResult(False, [f"run failed: {e}"])
         finally:
@@ -272,5 +273,32 @@ def isolation_check(condition: str, run: Callable = subprocess.run) -> Isolation
     return IsolationResult(not reasons, reasons)
 
 
-def sandbox_run(argv: list[str], runner: Callable, prompt: str, timeout_s: int = 900):
-    return run(argv, runner=runner, input=prompt, capture_output=True, text=True, timeout=timeout_s)
+def sandbox_run(argv: list[str], runner: Callable, prompt: str, timeout_s: int = 900,
+                workdir: Path | None = None, cli: str | None = None):
+    """`workdir`/`cli` 를 주면 실행 뒤(실패·타임아웃 포함) CLI 가 갱신한 OAuth 파일을 홈으로 되돌려 쓴다.
+    갱신 토큰은 한 번 쓰면 옛 것이 무효가 되므로, 버리면 다음 실행이 로그인 실패한다."""
+    if workdir is None:
+        return run(argv, runner=runner, input=prompt, capture_output=True, text=True, timeout=timeout_s)
+    d, f = AUTH[cli]
+    cfg = Path(workdir) / ".cfg" / f
+    before = cfg.read_bytes()
+    try:
+        return run(argv, runner=runner, input=prompt, capture_output=True, text=True, timeout=timeout_s)
+    finally:
+        after = cfg.read_bytes() if cfg.exists() else before
+        if after != before and _is_json(after):  # 쓰다 만 파일(타임아웃 등)로 홈의 인증을 덮지 않는다
+            home = Path.home() / d / f
+            tmp = home.with_name(home.name + ".tmp")
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "wb") as fh:
+                os.fchmod(fd, 0o600)  # 이미 있던 tmp 의 권한도 바로잡는다
+                fh.write(after)
+            os.replace(tmp, home)
+
+
+def _is_json(b: bytes) -> bool:
+    try:
+        json.loads(b)
+    except ValueError:
+        return False
+    return True

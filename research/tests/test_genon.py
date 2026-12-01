@@ -59,3 +59,21 @@ def test_key_not_in_result(http, tmp_path):
     http.post(ENDPOINT).mock(return_value=httpx.Response(401, json={"error": "bad key test-key"}))
     r = call("haiku", "p", SCHEMA, Budget(tmp_path / "l.jsonl"), "build")
     assert r.output is None and r.error and "test-key" not in repr(r)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), -0.5, True])
+def test_bad_usage_cost_settles_reserved(http, tmp_path, bad):
+    raw = {"choices": [{"message": {"content": '{"labels": {}}'}}], "usage": {"cost": bad}}
+    http.post(ENDPOINT).mock(return_value=httpx.Response(200, content=json.dumps(raw).encode()))
+    b = Budget(tmp_path / "l.jsonl")
+    r = call("haiku", "p", SCHEMA, b, "build")
+    row = last_rows(b)[0]
+    assert r.cost is None and row["actual"] is None and b.spent() == pytest.approx(row["reserved"])
+
+
+def test_redirect_is_not_followed(http, tmp_path):
+    route = http.post(ENDPOINT).mock(return_value=httpx.Response(307, headers={"Location": ENDPOINT + "2"}))
+    other = http.post(ENDPOINT + "2").mock(return_value=ok_response())
+    r = call("haiku", "p", SCHEMA, Budget(tmp_path / "l.jsonl"), "build")
+    assert route.call_count == 1 and other.call_count == 0
+    assert r.output is None and r.error == "http_307"

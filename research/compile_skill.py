@@ -1,4 +1,4 @@
-"""스킬 컴파일 (§7.3): build 셋 궤적만 모아 Fable 5.2 로 SKILL.md 초안을 만든다. 이 파일에서만 컴파일 LLM 을 호출한다."""
+"""스킬 컴파일 (§7.3): build 셋 궤적만 모아 Fable 5.2 로 SKILL.draft.md (SKILL.md 초안)를 만든다. 이 파일에서만 컴파일 LLM 을 호출한다."""
 import json
 import re
 import subprocess
@@ -10,7 +10,7 @@ from typing import Callable
 import yaml
 
 from . import dataset, prompts, sandbox
-from .traces import Trace, normalize
+from .traces import Trace, latest, normalize
 from .types import CATEGORIES
 
 OUT = Path("research")
@@ -95,11 +95,10 @@ def check_memorization(text: str, targets) -> list[str]:
 
 def _inputs(run_id: str, targets: Path = Path("research/dataset/targets.yaml"),
             labels: Path = Path("research/dataset/labels_v1.yaml")):
-    """(matched, contrast, labels, targets). 정규화 대상은 run 의 bundle 조건 궤적 .jsonl 전부."""
+    """(matched, contrast, labels, targets). 정규화 대상은 run 의 bundle 조건 궤적 중 traces.latest 가 고른 것."""
     ts = dataset.load_targets(targets)
     lab = dataset.load_frozen(labels)
-    traces = [normalize(p, p.stem.split(".")[0]) for p in sorted((RUNS / run_id).glob("*/*.jsonl"))
-              if ".meta" not in p.name and "-bundle-" in p.name]
+    traces = [normalize(p, p.stem.split(".")[0]) for p in latest((RUNS / run_id).glob("*/*-bundle-*.jsonl"))]
     m, c = select_traces(traces, lab, dataset.split_of)
     return m, c, lab, ts
 
@@ -111,7 +110,7 @@ def run(run_id: str, runner: Callable = subprocess.run, out_root: Path = OUT) ->
     prompt = files["compiler.md"].decode() + "\n\n작업 디렉터리의 파일: " + ", ".join(sorted(files)) + "\n"
     with tempfile.TemporaryDirectory() as tmp:
         w = sandbox.prepare_workdir(Path(tmp) / "root", {**files, "schema.json": json.dumps(schema, ensure_ascii=False).encode()}, "claude")
-        p = sandbox.sandbox_run(sandbox.command("C-compile", w, w / "schema.json"), runner, prompt, 1800)
+        p = sandbox.sandbox_run(sandbox.command("C-compile", w, w / "schema.json"), runner, prompt, 1800, w, "claude")
     out = sandbox.final_json(sandbox.parse_events(p.stdout or "")) if p.returncode == 0 else None
     if out is None or not all(isinstance(out.get(k), str) for k in schema["required"]):
         raise SystemExit(f"compile failed: exit {p.returncode}, no valid output")
@@ -129,8 +128,9 @@ def run(run_id: str, runner: Callable = subprocess.run, out_root: Path = OUT) ->
         rej.write_text(md + "\n\n<!-- rejected:\n" + "\n".join(errs) + "\n-->\n", encoding="utf-8")
         (d / "rules_candidates.rejected.yaml").write_text(rules, encoding="utf-8")
         raise SystemExit(1)
-    (d / "SKILL.md").write_text(md, encoding="utf-8")
+    draft = d / "SKILL.draft.md"  # 사람이 읽고 승인한 뒤 SKILL.md 로 옮긴다 (executor 는 SKILL.md 만 읽는다)
+    draft.write_text(md, encoding="utf-8")
     o = Path(out_root) / "out/rules_candidates.yaml"
     o.parent.mkdir(parents=True, exist_ok=True)
     o.write_text(rules, encoding="utf-8")
-    return d / "SKILL.md"
+    return draft

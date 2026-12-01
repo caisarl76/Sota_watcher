@@ -4,7 +4,7 @@ T-open-C:
   cli: claude
   model: claude-fable-5-2
   inputs: open
-  argv: [claude, -p, --model, claude-fable-5-2, --output-format, stream-json, --verbose, --json-schema, "{schema}", --tools, "Read,WebFetch,WebSearch,Bash", --allowedTools, "Bash(curl:*) Bash(gh api:*)", --max-budget-usd, "3"]
+  argv: [claude, -p, --model, claude-fable-5-2, --output-format, stream-json, --verbose, --json-schema, "{schema}", --tools, "Read,WebFetch,WebSearch,Bash", --allowedTools, "WebFetch WebSearch Bash(curl:*)", --max-budget-usd, "3"]
 T-bundle-C:
   cli: claude
   model: claude-fable-5-2

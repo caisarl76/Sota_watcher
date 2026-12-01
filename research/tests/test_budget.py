@@ -20,6 +20,7 @@ def test_timeout_counts_reserved(tmp_path):
 def test_ledger_reload(tmp_path):
     p = tmp_path / "l.jsonl"
     b = Budget(p); rid = b.reserve(1.0, "build"); b.settle(rid, 0.2)
+    del b  # 장부 쓰기는 한 객체만 (잠금)
     assert Budget(p).spent() == pytest.approx(0.2)
 
 
@@ -51,3 +52,12 @@ def test_resume_keeps_first_attempts_first(tmp_path):
     run_ordered(["a", "b", "c", "d"], lambda j: (seen.append(j), j)[1], tmp_path / "s.jsonl")
     assert "b" not in seen and seen.index("d") < seen.index("a")
     assert seen.index("c") < seen.index("a")   # 남은 첫 시도(c, d)가 재시도(a)보다 먼저
+
+
+def test_second_budget_on_same_ledger_is_refused(tmp_path):
+    p = tmp_path / "l.jsonl"
+    b = Budget(p)
+    with pytest.raises(RuntimeError, match="another Genon run is active"):
+        Budget(p)  # 다른 open file description → flock 충돌
+    del b
+    Budget(p)  # 앞 객체가 사라지면 잠금이 풀린다

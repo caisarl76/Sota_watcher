@@ -26,6 +26,11 @@ class Target:
 
 def load_targets(path: Path) -> list[Target]:
     rows = yaml.safe_load(Path(path).read_text()) or []
+    for r in rows:  # id 는 궤적 ID·파일 이름에 들어간다. 실제 이름이 들어가면 익명화가 새는 길이 된다
+        for v in (r.get("names") or {}).values():
+            for n in [v] if isinstance(v, str) else v or []:
+                if len(n) >= 3 and n.lower() in str(r["id"]).lower():
+                    raise ValueError(f"target id {r['id']!r} contains name {n!r}")
     return [Target(r["id"], r["kind"], r.get("urls") or {}, r.get("names") or {},
                    sorted(parse_ts(s) for s in r.get("as_of") or [])) for r in rows]
 
