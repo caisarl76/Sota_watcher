@@ -1,0 +1,237 @@
+{
+  "type": "object",
+  "properties": {
+    "labels": {
+      "type": "object",
+      "properties": {
+        "model_release": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "released",
+                "not_released",
+                "unclear"
+              ]
+            },
+            "confidence": {
+              "type": "number",
+              "description": "0 이상 1 이하"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "description": "묶음 항목의 id"
+                  },
+                  "quote": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ref",
+                  "quote"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "status",
+            "confidence",
+            "evidence"
+          ],
+          "additionalProperties": false
+        },
+        "inference_code": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "released",
+                "not_released",
+                "unclear"
+              ]
+            },
+            "confidence": {
+              "type": "number",
+              "description": "0 이상 1 이하"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "description": "묶음 항목의 id"
+                  },
+                  "quote": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ref",
+                  "quote"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "status",
+            "confidence",
+            "evidence"
+          ],
+          "additionalProperties": false
+        },
+        "training_code": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "released",
+                "not_released",
+                "unclear"
+              ]
+            },
+            "confidence": {
+              "type": "number",
+              "description": "0 이상 1 이하"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "description": "묶음 항목의 id"
+                  },
+                  "quote": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ref",
+                  "quote"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "status",
+            "confidence",
+            "evidence"
+          ],
+          "additionalProperties": false
+        },
+        "dataset": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "released",
+                "not_released",
+                "unclear"
+              ]
+            },
+            "confidence": {
+              "type": "number",
+              "description": "0 이상 1 이하"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "description": "묶음 항목의 id"
+                  },
+                  "quote": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ref",
+                  "quote"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "status",
+            "confidence",
+            "evidence"
+          ],
+          "additionalProperties": false
+        },
+        "demo_space": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "released",
+                "not_released",
+                "unclear"
+              ]
+            },
+            "confidence": {
+              "type": "number",
+              "description": "0 이상 1 이하"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "description": "묶음 항목의 id"
+                  },
+                  "quote": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ref",
+                  "quote"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "status",
+            "confidence",
+            "evidence"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "model_release",
+        "inference_code",
+        "training_code",
+        "dataset",
+        "demo_space"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "labels"
+  ],
+  "additionalProperties": false
+}
