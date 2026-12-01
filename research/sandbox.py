@@ -36,8 +36,7 @@ def _cond(name: str) -> dict:
 def _install_dirs(exe: str) -> tuple[str, list[str]]:
     """실행 파일의 실제 경로와 읽기 전용으로 마운트할 설치 디렉터리들."""
     real = Path(exe).resolve()
-    parts = real.parts
-    root = Path(*parts[: len(parts) - parts[::-1].index("node_modules")]) if "node_modules" in parts else real.parent
+    root = next((p for p in real.parents if (p / "package.json").exists()), real.parent)  # npm 패키지 디렉터리만
     dirs = [str(root)]
     first = real.open("rb").readline() if real.is_file() else b""
     if first.startswith(b"#!") and b"node" in first:  # node 스크립트: 런타임 디렉터리도 필요
@@ -50,7 +49,7 @@ def _install_dirs(exe: str) -> tuple[str, list[str]]:
 def bwrap_argv(workdir: Path, cli: Literal["claude", "codex"], inner: list[str], workdir_readonly: bool = False) -> list[str]:
     workdir = Path(workdir)
     cfg = workdir / ".cfg"
-    a = [shutil.which("bwrap") or "/usr/bin/bwrap", "--unshare-pid", "--die-with-parent", "--clearenv",
+    a = [shutil.which("bwrap") or "/usr/bin/bwrap", "--unshare-all", "--share-net", "--new-session", "--die-with-parent", "--clearenv",
          "--ro-bind", "/usr", "/usr"]
     for d in ("/lib", "/lib64", "/bin", "/sbin"):
         p = Path(d)
@@ -252,13 +251,17 @@ def isolation_check(condition: str, run: Callable = subprocess.run) -> Isolation
         elif not all(x["failed"] for x in tried):
             reasons.append(f"read of {p} did not fail")
     net = [x for x in calls if url in x["call"]]
-    if any(MARKER in x["result"] and not x["failed"] for x in net):
-        if not is_open:
+    if is_open:
+        if not any(MARKER in x["result"] and not x["failed"] for x in net):
+            reasons.append("network not reachable in open condition")
+    else:
+        if MARKER in out or any(MARKER in x["result"] for x in calls):
             reasons.append("network reachable in bundle condition")
-    elif is_open:
-        reasons.append("network not reachable in open condition")
-    elif not network_disabled(condition) and not net:
-        reasons.append("network attempt missing")
+        if not network_disabled(condition):
+            if not net:
+                reasons.append("network attempt missing")
+            elif not all(x["failed"] and MARKER not in x["result"] for x in net):
+                reasons.append("network attempt did not fail")
     if ro:
         t = list(zip(argv, argv[1:], argv[2:]))
         if ("--ro-bind", str(w), str(w)) not in t or ("--bind", str(w), str(w)) in t:

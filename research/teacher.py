@@ -22,9 +22,10 @@ def run_one(condition: str, sample_id: str, form: str, files: dict[str, bytes], 
     path = Path(runs_dir) / run_id / f"{sample_id}.{form}" / f"{key}.jsonl"
     meta = path.with_suffix(".meta.json")
     if path.exists() and meta.exists():
+        m = json.loads(meta.read_text())
         out = sandbox.final_json(sandbox.parse_events(path.read_text(encoding="utf-8")))
-        if out is not None:
-            return {"output": out, **json.loads(meta.read_text())}
+        if m.get("error") is None and out is not None:  # 기록된 실패는 다시 실행한다
+            return {"output": out, **m}
     res = {"output": None, "error": None, "started_at": _now(), "finished_at": None}
     stdout = ""
     try:

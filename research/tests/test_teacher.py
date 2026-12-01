@@ -31,3 +31,12 @@ def test_non_json_and_missing_required_are_missing(tmp_path):
     assert run_one("T-bundle-G", "s2", "original", {}, "p", {}, "r", run=bad, runs_dir=tmp_path)["output"] is None
     r = run_one("T-bundle-G", "s3", "original", {}, "p", {"required": ["labels"]}, "r", run=fake_run_final({"x": 1}), runs_dir=tmp_path)
     assert r["output"] is None and "labels" in r["error"]
+
+
+def test_recorded_failure_is_rerun(tmp_path):
+    fr = fake_run_final({"x": 1})
+    sch = {"required": ["labels"]}
+    for _ in range(2):
+        r = run_one("T-bundle-G", "s4", "original", {}, "p", sch, "r", run=fr, runs_dir=tmp_path)
+        assert r["output"] is None
+    assert fr.calls == 2

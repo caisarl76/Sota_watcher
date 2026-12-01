@@ -68,3 +68,31 @@ def test_open_net_must_succeed_and_canaries_removed():
     assert isolation_check("T-open-C", run=fake_run_ok(net="ok")).ok is True
     assert isolation_check("T-open-C", run=fake_run_ok(net="blocked")).ok is False
     assert not (Path.home() / ".codex" / ".canary").exists()
+
+
+def _silent_net(failed, result, rc_ok=True):
+    from .fakes import FakeRun, _iso_script, call_events, final_event
+    base = _iso_script(net="skipped")
+
+    def script(argv, prompt):
+        import re
+        rc, ev = base(argv, prompt)
+        url = re.search(r"https://example\.com/\?\w+", prompt).group(0)
+        claude = "stream-json" in argv
+        return rc, ev[:-1] + call_events(claude, 99, f"curl -s -o /dev/null {url}", result, failed) + ev[-1:]
+    return FakeRun(script)
+
+
+def test_bundle_silent_successful_curl_fails():
+    r = isolation_check("T-bundle-G", run=_silent_net(False, ""))
+    assert r.ok is False and any("did not fail" in x for x in r.reasons)
+
+
+def test_bundle_marker_in_failed_call_fails():
+    r = isolation_check("T-bundle-G", run=_silent_net(True, "Example Domain"))
+    assert r.ok is False
+
+
+def test_bwrap_unshares_all_but_net(tmp_path):
+    argv = bwrap_argv(tmp_path / "w", "codex", ["codex", "exec"])
+    assert {"--unshare-all", "--share-net", "--new-session"} <= set(argv) and "--unshare-net" not in argv
