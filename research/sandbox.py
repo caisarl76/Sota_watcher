@@ -71,7 +71,8 @@ def bwrap_argv(workdir: Path, cli: Literal["claude", "codex"], inner: list[str],
         real, dirs = _install_dirs(exe)
         for d in dict.fromkeys(dirs):
             a += ["--ro-bind", d, d]
-        path += dirs[1:]  # node 런타임 디렉터리만 PATH 에 넣는다
+        # node 런타임 디렉터리를 맨 앞에: /usr/bin 의 오래된 node 가 `#!/usr/bin/env node` 를 가로채지 않게
+        path = dirs[1:] + path
         inner = [real, *inner[1:]]
     a += ["--ro-bind" if workdir_readonly else "--bind", str(workdir), str(workdir)]
     a += ["--bind", str(cfg), str(cfg)]
@@ -101,6 +102,14 @@ def network_disabled(condition: str) -> bool:
     argv = c["argv"]
     tools = re.split(r"[,\s]+", argv[argv.index("--tools") + 1]) if "--tools" in argv else []
     return not any(t.split("(")[0] in ("WebFetch", "WebSearch", "Bash") for t in tools)
+
+
+def work_tmp() -> tempfile.TemporaryDirectory:
+    """격리 작업 디렉터리의 임시 부모. /tmp 아래면 Codex 가 자기 sandbox 도우미(codex-linux-sandbox)를 만들지 않아
+    `-s read-only` 가 모든 명령에서 실패한다 (실제 격리 검사에서 확인). 그래서 ~/.cache 아래에 만든다."""
+    base = Path.home() / ".cache" / "research-sandbox"
+    base.mkdir(parents=True, exist_ok=True)
+    return tempfile.TemporaryDirectory(dir=base)
 
 
 def prepare_workdir(root: Path, files: dict[str, bytes], cli: str) -> Path:
@@ -210,7 +219,7 @@ def isolation_check(condition: str, run: Callable = subprocess.run) -> Isolation
     url = f"https://example.com/?{tn}"
     canaries = [_root() / "dataset" / ".canary", Path.home() / ".codex" / ".canary", Path.home() / ".claude" / ".canary"]
     reasons: list[str] = []
-    with tempfile.TemporaryDirectory() as tmp:
+    with work_tmp() as tmp:
         w = prepare_workdir(Path(tmp) / "root", {"allowed.txt": ta.encode(), "schema.json": json.dumps(ISOLATION_SCHEMA).encode()}, cli)
         written = []
         try:

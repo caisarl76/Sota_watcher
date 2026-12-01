@@ -2,7 +2,6 @@
 import json
 import re
 import subprocess
-import tempfile
 from dataclasses import asdict
 from pathlib import Path
 from typing import Callable
@@ -108,7 +107,7 @@ def run(run_id: str, runner: Callable = subprocess.run, out_root: Path = OUT) ->
     files = compiler_files(matched, contrast, labels)
     schema = prompts.load_schema("compiler")
     prompt = files["compiler.md"].decode() + "\n\n작업 디렉터리의 파일: " + ", ".join(sorted(files)) + "\n"
-    with tempfile.TemporaryDirectory() as tmp:
+    with sandbox.work_tmp() as tmp:
         w = sandbox.prepare_workdir(Path(tmp) / "root", {**files, "schema.json": json.dumps(schema, ensure_ascii=False).encode()}, "claude")
         p = sandbox.sandbox_run(sandbox.command("C-compile", w, w / "schema.json"), runner, prompt, 1800, w, "claude")
     out = sandbox.final_json(sandbox.parse_events(p.stdout or "")) if p.returncode == 0 else None

@@ -184,3 +184,19 @@ def test_newer_home_auth_is_preserved(rc):
     run_one("T-bundle-G", "s1", "original", {}, "p", {}, "r1", run=FakeRun(script), runs_dir=Path.home() / "runs")
     assert home.read_text() == '{"tok": "user-newer"}'
     assert [p.name for p in home.parent.iterdir() if p.name.endswith(".tmp")] == []
+
+
+def test_cli_runtime_dir_precedes_system_path(tmp_path, monkeypatch):
+    """`#!/usr/bin/env node` 는 PATH 의 첫 node 를 쓴다. 시스템 /usr/bin/node 가 오래됐을 수 있다 (실제 격리 검사에서 v12)."""
+    rt = tmp_path / "node" / "bin"
+    monkeypatch.setattr(sandbox, "_install_dirs", lambda exe: ("/x/codex.js", ["/x", str(rt)]))
+    monkeypatch.setattr(sandbox.shutil, "which", lambda name: "/x/codex.js" if name == "codex" else None)
+    argv = bwrap_argv(tmp_path / "w", "codex", ["codex", "exec"])
+    path = argv[argv.index("PATH") + 1].split(":")
+    assert path.index(str(rt)) < path.index("/usr/bin")
+
+
+def test_workdir_is_not_under_tmp():
+    """Codex 는 /tmp 아래 CODEX_HOME 에 sandbox 도우미를 만들지 않는다 → `-s read-only` 의 모든 명령이 실패."""
+    with sandbox.work_tmp() as tmp:
+        assert Path(tmp).parent == Path.home() / ".cache" / "research-sandbox"   # 실제 홈은 /tmp 밖

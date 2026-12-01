@@ -2,7 +2,6 @@
 import hashlib
 import json
 import subprocess
-import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
@@ -30,7 +29,7 @@ def run_one(condition: str, sample_id: str, form: str, files: dict[str, bytes], 
     stdout = ""
     try:
         cli = sandbox._cond(condition)["cli"]
-        with tempfile.TemporaryDirectory() as tmp:
+        with sandbox.work_tmp() as tmp:
             w = sandbox.prepare_workdir(Path(tmp) / "root", {**files, "schema.json": json.dumps(schema, ensure_ascii=False).encode()}, cli)
             p = sandbox.sandbox_run(sandbox.command(condition, w, w / "schema.json"), run, prompt, timeout_s, w, cli)
         stdout = p.stdout or ""
