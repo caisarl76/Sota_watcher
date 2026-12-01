@@ -5,6 +5,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -286,14 +287,23 @@ def sandbox_run(argv: list[str], runner: Callable, prompt: str, timeout_s: int =
         return run(argv, runner=runner, input=prompt, capture_output=True, text=True, timeout=timeout_s)
     finally:
         after = cfg.read_bytes() if cfg.exists() else before
+        home = Path.home() / d / f
         if after != before and _is_json(after):  # 쓰다 만 파일(타임아웃 등)로 홈의 인증을 덮지 않는다
-            home = Path.home() / d / f
-            tmp = home.with_name(home.name + ".tmp")
-            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-            with os.fdopen(fd, "wb") as fh:
-                os.fchmod(fd, 0o600)  # 이미 있던 tmp 의 권한도 바로잡는다
-                fh.write(after)
-            os.replace(tmp, home)
+            _write_back(home, before, after)
+
+
+def _write_back(home: Path, before: bytes, after: bytes) -> None:
+    """홈 파일이 격리 실행 전 복사본(`before`)과 같을 때만 갱신값으로 바꾼다."""
+    if not home.exists() or home.read_bytes() != before:
+        # 실행 중 홈 파일이 바뀌었다 (사용자의 CLI 가 더 새 토큰을 받음). 그 값을 지킨다.
+        print(f"warning: {home} changed during the sandboxed run; kept the home copy", file=sys.stderr)
+        return
+    tmp = home.with_name(home.name + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "wb") as fh:
+        os.fchmod(fd, 0o600)  # 이미 있던 tmp 의 권한도 바로잡는다
+        fh.write(after)
+    os.replace(tmp, home)
 
 
 def _is_json(b: bytes) -> bool:

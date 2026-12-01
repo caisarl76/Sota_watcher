@@ -166,3 +166,21 @@ def test_half_written_auth_is_not_copied_back():
         return 0, final_event(False, {"x": 1})
     run_one("T-bundle-G", "s1", "original", {}, "p", {}, "r1", run=FakeRun(script), runs_dir=Path.home() / "runs")
     assert (Path.home() / ".codex" / "auth.json").read_text() == "{}"
+
+
+@pytest.mark.parametrize("rc", [0, 1])
+def test_newer_home_auth_is_preserved(rc):
+    """검사 도중 홈 인증 파일이 더 새 값으로 바뀌면(사용자의 평소 CLI 가 갱신), 격리 쪽 값으로 덮지 않는다.
+    실패한 실행에서도 같다."""
+    from research.teacher import run_one
+
+    from .fakes import FakeRun, _workdir, final_event
+    home = Path.home() / ".codex" / "auth.json"
+
+    def script(argv, prompt):
+        (_workdir(argv) / ".cfg" / "auth.json").write_text('{"tok": "sandbox"}')
+        home.write_text('{"tok": "user-newer"}')
+        return rc, final_event(False, {"x": 1})
+    run_one("T-bundle-G", "s1", "original", {}, "p", {}, "r1", run=FakeRun(script), runs_dir=Path.home() / "runs")
+    assert home.read_text() == '{"tok": "user-newer"}'
+    assert [p.name for p in home.parent.iterdir() if p.name.endswith(".tmp")] == []
