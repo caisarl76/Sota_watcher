@@ -1,13 +1,15 @@
 import json
 import re
+from datetime import datetime, timedelta, timezone
 from dataclasses import asdict
 from types import SimpleNamespace
 
 import httpx
+import pytest
 
-from release_watcher.collectors.base import make_client
+from release_watcher.collectors.base import CollectorError, RateLimited, make_client
 from research.bundle import (future_timestamps, gh_repo_times, historical_arxiv, historical_github, historical_page,
-                             historical_hf)
+                             historical_hf, wayback_snapshot)
 from research.timeline import parse_ts
 
 CDX = "https://web.archive.org/cdx/search/cdx"
@@ -128,8 +130,10 @@ def test_moved_tag_uses_archived_sha(http):
     old, new = "a" * 40, "b" * 40
     trees, _ = gh(http, star="2026-01-15T00:00:00Z", releases=[rel("v1", "2026-02-01T00:00:00Z")])
     page = f'<a href="/o/r/commit/{old}">x</a>'
-    wayback(http, {"github.com/o/r/releases/tag/v1": ["20260210000000"]},
-            {("https://github.com/o/r/releases/tag/v1", "20260210000000"): page})
+    late = f'<a href="/o/r/commit/{new}">x</a>'  # as_of 이후 캡처: 태그가 옮겨진 뒤
+    wayback(http, {"github.com/o/r/releases/tag/v1": ["20260210000000", "20260410000000"]},
+            {("https://github.com/o/r/releases/tag/v1", "20260210000000"): page,
+             ("https://github.com/o/r/releases/tag/v1", "20260410000000"): late})
     items, _ = historical_github(make_client(), "o", "r", parse_ts("2026-03-01T00:00:00Z"))
     called = [str(c.request.url) for c in trees.calls]
     assert any(old in u for u in called) and not any(new in u for u in called)
@@ -152,13 +156,16 @@ class FakeHf:
     def __init__(self, created, commits, files):
         self.created, self.commits_, self.files = parse_ts(created), commits, files
 
-    def repo_info(self, repo_id):
+    def repo_info(self, repo_id, repo_type="model"):
+        self.seen = getattr(self, "seen", []) + [(repo_id, repo_type)]
         return SimpleNamespace(created_at=self.created)
 
-    def list_repo_commits(self, repo_id):
+    def list_repo_commits(self, repo_id, repo_type="model"):
+        self.seen.append((repo_id, repo_type))
         return [SimpleNamespace(commit_id=c, created_at=parse_ts(t)) for c, t in self.commits_]
 
-    def list_repo_files(self, repo_id, revision=None):
+    def list_repo_files(self, repo_id, revision=None, repo_type="model"):
+        self.seen.append((repo_id, repo_type))
         return self.files[revision]
 
 
@@ -183,8 +190,10 @@ def test_hf_repo_published_later_gives_no_files(http):
 
 
 def abs_page(versions, comment):
-    hist = "".join(f'<strong><a href="/abs/2601.00001{v}">[{v}]</a></strong> {d} (10 KB)<br/>'
-                   for v, d in versions)
+    # 실제 arXiv 처럼 최신 버전은 링크 없이 <strong>[vN]</strong>
+    hist = "".join((f'<strong>[{v}]</strong>' if k == len(versions) - 1
+                    else f'<strong><a href="/abs/2601.00001{v}">[{v}]</a></strong>') + f" {d} (10 KB)<br/>"
+                   for k, (v, d) in enumerate(versions))
     return httpx.Response(200, text=f"""<html><body>
 <h1 class="title mathjax"><span class="descriptor">Title:</span>A Model</h1>
 <blockquote class="abstract mathjax"><span class="descriptor">Abstract:</span> We study things.</blockquote>
@@ -216,3 +225,71 @@ def test_page_links_probe_only_when_archived(http):
     assert [i.kind for i in items] == ["page_text", "link_probe"]
     assert items[1].data == {"url": "https://drive.example/f1", "avail": "yes"}
     assert future_timestamps([asdict(i) for i in items], as_of) == []
+
+
+def test_release_ids_do_not_leak_hidden_releases(http):
+    gh(http, star="2026-02-01T00:00:00Z", releases=[
+        rel("v3", "2026-05-01T00:00:00Z", [("c.bin", "2026-05-01T00:00:00Z")]),
+        rel("v2", "2026-04-01T00:00:00Z"),
+        rel("v1", "2026-02-15T00:00:00Z", [("late.bin", "2026-04-01T00:00:00Z"), ("a.bin", "2026-02-15T00:00:00Z")])])
+    wayback(http)
+    items, _ = historical_github(make_client(), "o", "r", parse_ts("2026-03-01T00:00:00Z"))
+    assert [i.id for i in items if i.kind in ("release", "asset")] == \
+        ["github.releases[0]", "github.releases[0].assets[0]"]
+
+
+def test_arxiv_single_version_current_unlinked(http):
+    vs = [("v1", "Sun, 1 Feb 2026 12:00:00 UTC")]
+    http.get("https://arxiv.org/abs/2601.00001").mock(return_value=abs_page(vs, "hi"))
+    http.get("https://arxiv.org/abs/2601.00001v1").mock(return_value=abs_page(vs, "hi"))
+    items, _ = historical_arxiv(make_client(), "2601.00001", parse_ts("2026-03-01T00:00:00Z"))
+    assert items[0].data["version"] == "v1" and items[0].data["comment"] == "hi"
+    # as_of 이전 버전이 없으면 최신(링크 없는) 버전도 notes 에 남는다
+    _, notes = historical_arxiv(make_client(), "2601.00001", parse_ts("2026-01-01T00:00:00Z"))
+    assert [n["version"] for n in notes] == ["v1"]
+
+
+def test_wayback_429_raises_not_empty(http):
+    http.get(CDX).mock(return_value=httpx.Response(429))
+    with pytest.raises(RateLimited):
+        wayback_snapshot(make_client(), "https://p.example/", parse_ts("2026-03-01T00:00:00Z"))
+
+
+def test_wayback_403_raises_collector_error(http):
+    http.get(CDX).mock(return_value=httpx.Response(403))
+    with pytest.raises(CollectorError):
+        wayback_snapshot(make_client(), "https://p.example/", parse_ts("2026-03-01T00:00:00Z"))
+
+
+def test_wayback_snapshot_body_failure_raises(http):
+    http.get(CDX).mock(return_value=httpx.Response(
+        200, json=[["urlkey", "timestamp"], ["k", "20260210000000"]]))
+    http.get(url__regex=WB_BODY.pattern).mock(return_value=httpx.Response(429))
+    with pytest.raises(RateLimited):
+        wayback_snapshot(make_client(), "https://p.example/", parse_ts("2026-03-01T00:00:00Z"))
+
+
+def test_cdx_to_uses_utc(http):
+    r = http.get(CDX).mock(return_value=httpx.Response(200, text=""))
+    kst = timezone(timedelta(hours=9))
+    assert wayback_snapshot(make_client(), "https://p.example/", datetime(2026, 3, 1, 9, 0, tzinfo=kst)) is None
+    assert r.calls[0].request.url.params["to"] == "20260301000000"
+
+
+def test_page_link_captured_only_after_as_of_is_not_probed(http):
+    as_of = parse_ts("2026-03-01T00:00:00Z")
+    html = ('<html><body><article><p>' + "Weights soon on Drive. " * 30 +
+            '</p><a href="https://drive.example/late">w</a></article></body></html>')
+    wayback(http, {"https://p.example/": ["20260210000000"], "https://drive.example/late": ["20260410000000"]},
+            {("https://p.example/", "20260210000000"): html})
+    items = historical_page(make_client(), "https://p.example/", as_of)
+    assert [i.kind for i in items] == ["page_text"]
+
+
+def test_hf_dataset_prefix(http):
+    cdx_first_capture(http, "huggingface.co/datasets/o/d", "20260115000000")
+    api = FakeHf(created="2026-01-10T00:00:00Z", commits=[("c1", "2026-02-01T00:00:00Z")],
+                 files={"c1": ["data.parquet"]})
+    items, _ = historical_hf(make_client(), "datasets/o/d", parse_ts("2026-03-01T00:00:00Z"), api=api)
+    assert next(i for i in items if i.kind == "hf_files").data["files"] == ["data.parquet"]
+    assert set(api.seen) == {("o/d", "dataset")}

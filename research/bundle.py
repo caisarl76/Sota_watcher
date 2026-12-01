@@ -17,7 +17,7 @@ import trafilatura
 from huggingface_hub import HfApi
 from huggingface_hub.errors import RepositoryNotFoundError
 
-from release_watcher.collectors.base import RateLimited, request
+from release_watcher.collectors.base import CollectorError, RateLimited, request
 
 from .timeline import (asset_exists_since, item_available, link_available, parse_ts, public_by,
                        repo_status)
@@ -69,10 +69,23 @@ def _first(r: httpx.Response, key: str) -> datetime | None:
 def _cdx(client: httpx.Client, url: str, **params) -> list[str]:
     """CDX 행의 timestamp 문자열 목록 (헤더 행 제외)."""
     r = request(client, "GET", CDX, params={"url": url, "output": "json", **params})
-    if r.status_code != 200 or not r.text.strip():
+    _wb_check(r)
+    if not r.text.strip():  # 200 + 빈 본문 = 기록 없음
         return []
     rows = r.json()
     return [row[1] for row in rows[1:]]
+
+
+def _wb_check(r: httpx.Response) -> None:
+    """Wayback 실패를 "기록 없음" 으로 오인하지 않는다."""
+    if r.status_code == 429:
+        raise RateLimited(f"Wayback rate limit: {r.url}")
+    if r.status_code != 200:
+        raise CollectorError(f"Wayback HTTP {r.status_code}: {r.url}")
+
+
+def _wb_to(as_of: datetime) -> str:
+    return f"{as_of.astimezone(timezone.utc):%Y%m%d%H%M%S}"
 
 
 def _wb_ts(s: str) -> datetime:
@@ -98,12 +111,13 @@ def gh_repo_times(client: httpx.Client, owner: str, repo: str):
 
 
 def wayback_snapshot(client: httpx.Client, url: str, as_of: datetime) -> tuple[datetime, str] | None:
-    rows = _cdx(client, url, to=f"{as_of:%Y%m%d%H%M%S}", limit=-1, filter="statuscode:200")
+    rows = _cdx(client, url, to=_wb_to(as_of), limit=-1, filter="statuscode:200")
     if not rows:
         return None
     ts = rows[-1]
     r = request(client, "GET", f"https://web.archive.org/web/{ts}id_/{url}")
-    return (_wb_ts(ts), r.text) if r.status_code == 200 else None
+    _wb_check(r)
+    return _wb_ts(ts), r.text
 
 
 def tag_sha_at(client: httpx.Client, owner: str, repo: str, tag: str, as_of: datetime) -> str | None:
@@ -181,25 +195,29 @@ def historical_github(client: httpx.Client, owner: str, repo: str, as_of: dateti
     # ponytail: 릴리스 첫 100개만 (per_page 상한). 100개 넘는 레포는 페이지 순회 추가
     r = _gh(client, f"{base}/releases", params={"per_page": 100})
     public_rels: list[tuple[datetime, str, str]] = []
-    for i, rel in enumerate(r.json() if r.status_code == 200 else []):
+    n_rel = 0  # 모델에 보이는 id 는 유지된 항목만 센다 (숨은 항목 수가 새지 않게)
+    for rel in (r.json() if r.status_code == 200 else []):
         pub = _ts(rel.get("published_at"))
         avail = item_available(pub, status, as_of)
-        rid = f"github.releases[{i}]"
+        rid = f"github.releases[{n_rel}]"
+        n_asset = 0
         if avail == "yes":
+            n_rel += 1
             items.append(Item(rid, "github", "release", "server", pub, rel["html_url"],
                               {"tag": rel["tag_name"], "name": rel.get("name"), "published_at": _iso(pub)}))
             public_rels.append((pub, rel["tag_name"], rel["html_url"]))
         else:
             notes.append({"kind": "release", "tag": rel["tag_name"], "published_at": _iso(pub),
                           "reason": avail, "assets": [a["name"] for a in rel.get("assets", [])]})
-        for j, a in enumerate(rel.get("assets", [])):
+        for a in rel.get("assets", []):
             created_a = _ts(a["created_at"])
             since = asset_exists_since(created_a, pub)
             a_avail = item_available(since, status, as_of)
             if a_avail == "yes":
-                items.append(Item(f"{rid}.assets[{j}]", "github", "asset", "server", since,
+                items.append(Item(f"{rid}.assets[{n_asset}]", "github", "asset", "server", since,
                                   a["browser_download_url"],
                                   {"name": a["name"], "size": a.get("size"), "created_at": _iso(created_a)}))
+                n_asset += 1
             else:
                 notes.append({"kind": "asset", "release": rel["tag_name"], "name": a["name"],
                               "created_at": _iso(created_a),
@@ -238,8 +256,11 @@ def historical_github(client: httpx.Client, owner: str, repo: str, as_of: dateti
 
 def historical_hf(client: httpx.Client, repo_id: str, as_of: datetime, api: HfApi | None = None):
     api = api or HfApi()
+    prefix, kind = next(((p, k) for p, k in (("datasets/", "dataset"), ("spaces/", "space"))
+                         if repo_id.startswith(p)), ("", "model"))
+    name = repo_id[len(prefix):]
     try:
-        created = api.repo_info(repo_id).created_at
+        created = api.repo_info(name, repo_type=kind).created_at
     except RepositoryNotFoundError:
         created = None
     wb = _first_capture(client, f"huggingface.co/{repo_id}")  # HF 는 공개 전환 시각이 없다 → 첫 보존 기록
@@ -256,11 +277,11 @@ def historical_hf(client: httpx.Client, repo_id: str, as_of: datetime, api: HfAp
     if status == "absent" or created is None:
         return items, notes
 
-    past = [c for c in api.list_repo_commits(repo_id) if c.created_at <= as_of]
+    past = [c for c in api.list_repo_commits(name, repo_type=kind) if c.created_at <= as_of]
     if not past:
         return items, notes
     last = max(past, key=lambda c: c.created_at)
-    files = list(api.list_repo_files(repo_id, revision=last.commit_id))
+    files = list(api.list_repo_files(name, revision=last.commit_id, repo_type=kind))
     if status == "public":
         items.append(Item("hf.files", "hf", "hf_files", "server", last.created_at, url,
                           {"revision": last.commit_id, "files": files}))
@@ -272,7 +293,7 @@ def historical_hf(client: httpx.Client, repo_id: str, as_of: datetime, api: HfAp
 
 # --- arXiv -------------------------------------------------------------------
 
-_VERSION_RE = re.compile(r"\[(v\d+)\]</a></strong>\s*([A-Za-z]{3}, \d{1,2} [A-Za-z]{3} \d{4} [\d:]{8} \w+)")
+_VERSION_RE = re.compile(r"\[(v\d+)\](?:</a>)?</strong>\s*([A-Za-z]{3}, \d{1,2} [A-Za-z]{3} \d{4} [\d:]{8} \w+)")
 _URL_RE = re.compile(r"https?://[^\s<>\"')]+")
 
 
@@ -325,7 +346,7 @@ def historical_page(client: httpx.Client, url: str, as_of: datetime) -> list[Ite
         if h.startswith(("http://", "https://", "/")) or not re.match(r"[a-z]+:", h)))[:MAX_LINKS]
     items = [Item("page.text", "page", "page_text", "archive", when, url, {"text": text, "links": links})]
     for i, link in enumerate(links):
-        rows = _cdx(client, link, to=f"{as_of:%Y%m%d%H%M%S}", limit=-1, filter="statuscode:200")
+        rows = _cdx(client, link, to=_wb_to(as_of), limit=-1, filter="statuscode:200")
         if rows:
             at = _wb_ts(rows[-1])
             items.append(Item(f"page.links[{i}]", "link", "link_probe", "archive", at, link,
