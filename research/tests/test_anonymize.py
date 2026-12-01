@@ -39,3 +39,27 @@ def test_anonymize_diff():
     d = {"assets": {"added": ["OpenOrg-7b.bin"]}, "readme_diff": "+see https://github.com/OpenOrg/x"}
     out = anonymize_diff(d, {"org": ["openorg"]})
     assert out["assets"]["added"] == ["ORG_1-7b.bin"] and "github.com/ORG_1/x" in out["readme_diff"]
+
+
+def _url(u, names):
+    return anonymize({"sample_id": "s", "items": [{"kind": "page_text", "data": {"text": ""}, "url": u}]}, names)["items"][0]["url"]
+
+
+def test_org_in_platform_subdomain_and_custom_domain():
+    assert _url("https://openorg.github.io/x", {"org": ["OpenOrg"]}) == "https://ORG_1.github.io/x"
+    assert _url("https://openorg.ai/x", {"org": ["OpenOrg"]}) == "https://ORG_1.ai/x"
+    assert _url("https://huggingface.co/huggingface/smol", {"org": ["huggingface"]}) == "https://huggingface.co/ORG_1/smol"
+
+
+def test_structural_fields_not_rewritten():
+    full = {"sample_id": "s", "items": [{"id": "github.releases[0]", "kind": "release", "source": "github",
+                                         "evidence_type": "server",
+                                         "data": {"text": "x" * 9000 + " release"}}]}
+    out = anonymize(full, {"repo": ["release", "github"]})
+    it = out["items"][0]
+    assert (it["id"], it["kind"], it["source"], it["evidence_type"]) == ("github.releases[0]", "release", "github", "server")
+    assert it["data"]["text"].endswith("REPO_1") and "REPO_1" in it["data"]["text"]
+    # kind 가 치환되면 상한이 건너뛰어진다: repo 이름이 "readme" 여도 README 는 잘려야 한다
+    rd = {"sample_id": "s", "items": [{"id": "github.readme", "kind": "readme", "data": {"text": "y" * 9000}}]}
+    out = anonymize(rd, {"repo": ["readme"]})
+    assert out["truncated"] == {"readme": 9000} and len(out["items"][0]["data"]["text"]) == 8192
