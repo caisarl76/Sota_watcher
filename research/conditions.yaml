@@ -6,17 +6,20 @@ T-open-C:
   inputs: open
   argv: [claude, -p, --model, claude-fable-5-2, --output-format, stream-json, --verbose, --json-schema, "{schema}", --tools, "Read,WebFetch,WebSearch,Bash", --allowedTools, "WebFetch WebSearch Bash(curl:*)", --max-budget-usd, "3"]
 T-bundle-C:
+  frozen: 2026-12-01
   cli: claude
   model: claude-fable-5-2
   inputs: bundle
-  argv: [claude, -p, --model, claude-fable-5-2, --output-format, stream-json, --verbose, --json-schema, "{schema}", --tools, "Read", --max-budget-usd, "1"]
+  argv: [claude, -p, --model, claude-fable-5-2, --output-format, stream-json, --verbose, --json-schema, "{schema}", --tools, "Read", --max-budget-usd, "3"]
 T-open-G:
+  frozen: 2026-12-01
   cli: codex
   model: gpt-6.2-astra
   inputs: open
   workdir_readonly: true
   argv: [codex, exec, --json, -m, gpt-6.2-astra, --skip-git-repo-check, -C, "{workdir}", --output-schema, "{schema_path}", --dangerously-bypass-approvals-and-sandbox, -c, model_reasoning_summary=detailed, -c, tools.web_search=true]
 T-bundle-G:
+  frozen: 2026-12-01
   cli: codex
   model: gpt-6.2-astra
   inputs: bundle

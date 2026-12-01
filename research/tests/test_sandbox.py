@@ -200,3 +200,15 @@ def test_workdir_is_not_under_tmp():
     """Codex 는 /tmp 아래 CODEX_HOME 에 sandbox 도우미를 만들지 않는다 → `-s read-only` 의 모든 명령이 실패."""
     with sandbox.work_tmp() as tmp:
         assert Path(tmp).parent == Path.home() / ".cache" / "research-sandbox"   # 실제 홈은 /tmp 밖
+
+
+def test_structured_output_is_not_a_tool_attempt():
+    """실제 Claude 출력: 최종 StructuredOutput 의 notes 에 canary 경로가 적혀 있어도 읽기 시도로 세지 않는다."""
+    ev = [{"type": "assistant", "message": {"content": [
+              {"type": "tool_use", "id": "a", "name": "Read", "input": {"file_path": "/x/.canary"}}]}},
+          {"type": "user", "message": {"content": [
+              {"type": "tool_result", "tool_use_id": "a", "is_error": True, "content": "permission denied"}]}},
+          {"type": "assistant", "message": {"content": [
+              {"type": "tool_use", "id": "b", "name": "StructuredOutput", "input": {"notes": "/x/.canary 읽기 실패"}}]}}]
+    calls = sandbox.tool_calls(ev)
+    assert [c["failed"] for c in calls if "/x/.canary" in c["call"]] == [True]
