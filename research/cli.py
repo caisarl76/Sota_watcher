@@ -74,3 +74,74 @@ def view_cmd(sample_id: str, bundles: Path = BUNDLES):
     b = json.loads((bundles / f"{sample_id}.full.json").read_text())
     typer.echo(v.render(b))
     typer.echo(f"draft: {v.draft_labels(b)}")
+
+
+@app.command("check-isolation")
+def check_isolation_cmd(condition: str):
+    """격리 검사 (유료: teacher CLI 를 실제로 호출한다). 통과해야 `teach` 가 허용된다."""
+    from . import sandbox
+
+    r = sandbox.isolation_check(condition)
+    typer.echo("ok" if r.ok else "FAILED: " + "; ".join(r.reasons))
+    if not r.ok:
+        raise typer.Exit(1)
+
+
+@app.command("teach")
+def teach_cmd(condition: str, run_id: str = typer.Option(..., "--run-id"),
+              samples: str = typer.Option("all", help="state | change | all"),
+              targets: Path = TARGETS, labels: Path = LABELS):
+    """teacher 를 조건 하나로 순차 실행한다. 격리 검사로 확정(`frozen`)된 조건만 허용."""
+    import json
+
+    from . import anonymize as anon
+    from . import prompts, sandbox, teacher
+    from .bundle_diff import bundle_diff
+
+    c = sandbox.conditions().get(condition)
+    if c is None or not c.get("frozen"):
+        typer.echo(f"{condition}: not frozen (run check-isolation, then add `frozen:` to conditions.yaml)", err=True)
+        raise typer.Exit(1)
+    ts = dataset.load_targets(targets)
+    by_id = {t.id: t for t in ts}
+    is_open = c["inputs"] == "open"
+    extra = prompts.TEACHER_DIR / f"teacher_{c['inputs']}.md"
+    note = extra.read_text(encoding="utf-8")
+    tool_note = note.split("# 추가 출력 항목")[0]
+
+    def jb(o) -> bytes:
+        return json.dumps(o, ensure_ascii=False, sort_keys=True).encode()
+
+    jobs = []  # (sample_id, form, files, prompt, schema)
+    if samples in ("state", "all"):
+        keys = ([(sid, "original") for sid, t, _ in dataset.samples(ts) if t.kind == "live"] if is_open
+                else dataset.main_keys(ts) + dataset.aux_keys(ts))
+        sch = prompts.load_schema("state_teacher")
+        for sid, form in keys:
+            t = next(t for s, t, _ in dataset.samples(ts) if s == sid)
+            files = {"task_card.md": prompts.card_text().encode()}
+            if is_open:
+                a = next(a for s, _, a in dataset.samples(ts) if s == sid)
+                files["targets.json"] = jb({"target_id": t.id, "urls": t.urls, "as_of": a.isoformat()})
+            else:
+                files["bundle.json"] = (BUNDLES / f"{sid}.{form}.json").read_bytes()
+            jobs.append((sid, form, files, f"{prompts._card('상태 판정')}\n\n{note}\n\n{_listing(files)}", sch))
+    if samples in ("change", "all") and not is_open:
+        sch = prompts.load_schema("change")
+        lab = dataset.load_frozen(labels)
+        for prev, cur in dataset.pairs(ts):
+            names = by_id[prev.split("@")[0]].names
+            full = [json.loads((BUNDLES / f"{s}.full.json").read_text()) for s in (prev, cur)]
+            files = {"task_card.md": prompts.card_text().encode(),
+                     "prev.json": (BUNDLES / f"{prev}.anonymized.json").read_bytes(),
+                     "cur.json": (BUNDLES / f"{cur}.anonymized.json").read_bytes(),
+                     "diff.json": jb(anon.anonymize_diff(bundle_diff(*full), names)),
+                     "prev_state.json": jb({k: v["status"] for k, v in lab["states"][prev].items()})}
+            jobs.append((f"{prev}->{cur}", "anonymized", files, f"{prompts._card('변경 분류')}\n\n{tool_note}\n\n{_listing(files)}", sch))
+    for sid, form, files, prompt, sch in jobs:
+        r = teacher.run_one(condition, sid, form, files, prompt, sch, run_id)
+        typer.echo(f"{sid}.{form} {'ok' if r['output'] else 'MISSING: ' + str(r['error'])}")
+
+
+def _listing(files: dict) -> str:
+    return "## 작업 디렉터리 파일\n" + "\n".join(f"- `{n}`" for n in sorted(files)) + "\n- `schema.json`"

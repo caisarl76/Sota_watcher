@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 _DIR = Path(__file__).parent / "prompts"
+TEACHER_DIR = _DIR
 
 
 def _dump(obj) -> str:
